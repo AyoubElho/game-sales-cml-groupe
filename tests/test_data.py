@@ -34,6 +34,23 @@ class DataTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                     fetch_data.fetch()
             self.assertEqual((root / "source.csv").read_bytes(), b"existing local data")
+
+    def test_verified_local_snapshot_does_not_need_network(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = b"verified data"
+            (root / "source.csv").write_bytes(data)
+            manifest = root / "dataset.json"
+            manifest.write_text(json.dumps({
+                "filename": "source.csv",
+                "url": "https://example.test",
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }))
+            with patch.object(fetch_data, "MANIFEST", manifest), \
+                    patch.object(fetch_data, "urlopen") as request:
+                fetch_data.fetch()
+                request.assert_not_called()
+
     def test_snapshot_and_time_boundaries(self):
         frame, audit = load_data()
         self.assertEqual(audit["raw_rows"], 16598)
