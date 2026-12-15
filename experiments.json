@@ -4,6 +4,7 @@
   {"id": "lr-c075", "model": "logistic", "params": {"C": 0.75}},
   {"id": "lr-c1", "model": "logistic", "params": {"C": 1.0}},
   {"id": "lr-c2", "model": "logistic", "params": {"C": 2.0}},
+  {"id": "lr-c3", "model": "logistic", "params": {"C": 3.0}},
   {"id": "rf-d6", "model": "forest", "params": {"max_depth": 6, "n_estimators": 80}},
   {"id": "rf-d9", "model": "forest", "params": {"max_depth": 9, "n_estimators": 80}},
   {"id": "rf-d9-leaf4", "model": "forest", "params": {"max_depth": 9, "n_estimators": 80, "min_samples_leaf": 4}},
