@@ -43,6 +43,19 @@ docker build -t game-sales-cml . && mkdir -p reports && docker run --rm --networ
 
 The image build needs Internet access to retrieve Python packages and the dataset. If the retrieved file changes, the checksum stops the build. To use a different snapshot, update the manifest and the expected data tests and baseline together. Historical commits in the original repository still contain the original CSV.
 
+### Environment variables
+
+The pipeline runs locally without mandatory environment variables. GitHub Actions passes the following optional values to the container to identify its run:
+
+| Variable | Purpose |
+|---|---|
+| `GITHUB_SHA` | Source commit recorded in the run metadata. |
+| `GITHUB_RUN_ID` | GitHub Actions run identifier. |
+| `GITHUB_RUN_ATTEMPT` | Attempt number when an Actions run is retried. |
+| `EXPERIMENT_IMAGE_ID` | Docker image identifier recorded in CI. |
+
+If a local Python run reports that `data/vgsales.csv` is missing, run `python -m src.fetch_data` from the project root. The command downloads the dataset specified by the manifest and verifies its SHA-256 before replacing the local file.
+
 ## Experiment tracking and monitoring
 
 Every run writes `metrics.json` with all fold metrics, configurations, classification reports and confusion matrices, plus `comparison.csv`, figures and a Markdown report. `run_metadata.json` records the experiment matrix, data and dependency hashes, Python and package versions, seed, validation windows, Git commit when available, and the GitHub run and Docker image identifiers in CI. For a local Docker run, Git is not in the image and commit metadata is unavailable unless `GITHUB_SHA` is supplied, for example add `-e GITHUB_SHA="$(git rev-parse HEAD)"` to `docker run`. A commit identifies source files only when the tracked working tree is clean.
