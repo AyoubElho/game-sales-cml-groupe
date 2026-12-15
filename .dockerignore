@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!src/
+!src/*.py
+!experiments.json
+!data/
+!data/dataset.json
+data/vgsales.csv
+!baseline/
+!baseline/baseline_metrics.json
+!tests/
+!tests/*.py
