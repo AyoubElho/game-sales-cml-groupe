@@ -1,0 +1,188 @@
+% Self-contained. Run pdflatex game-sales-cml.tex twice.
+\documentclass[12pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,tgpagella,microtype}
+\usepackage[left=24mm,right=24mm,top=25mm,bottom=25mm,headheight=15pt,footskip=12mm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array,fancyhdr,tikz,fancyvrb,hyperref}
+\definecolor{ink}{HTML}{18313B}
+\definecolor{teal}{HTML}{006E66}
+\definecolor{mint}{HTML}{E5F3F0}
+\definecolor{muted}{HTML}{425B63}
+\definecolor{linegray}{HTML}{BDD0D0}
+\definecolor{papergray}{HTML}{F1F5F5}
+\definecolor{sand}{HTML}{F7E9D8}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,
+ pdftitle={CI/CD for machine learning experiments with CML},
+ pdfsubject={Predicting million-selling video game releases}}
+\urlstyle{same}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.24}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}ENSET \enspace / \enspace S9 DevOps}
+\fancyhead[R]{\small\sffamily\color{muted}Project P3 \enspace / \enspace November 2026}
+\renewcommand{\headrulewidth}{0.35pt}
+\newcommand{\navitem}[3]{\ifnum\value{page}=#1{\color{ink}\textbf{#3}}\else\hyperlink{#2}{#3}\fi}
+\fancyfoot[L]{\small\sffamily\navitem{1}{data}{Project and data}\quad
+ \navitem{2}{pipeline}{CI/CD workflow}\quad \navitem{3}{models}{Model selection}\quad
+ \navitem{4}{results}{Results}}
+\fancyfoot[R]{\small\sffamily\thepage\,/\,4}
+\newcommand{\startpage}[2]{\pdfbookmark[0]{#2}{bookmark-#1}\hypertarget{#1}{}}
+\newcommand{\titletext}[1]{{\sffamily\bfseries\fontsize{23}{27}\selectfont\color{ink}#1\par}\vspace{1mm}}
+\newcommand{\subhead}[1]{\par\addvspace{8pt}{\sffamily\bfseries\large\color{teal}#1\par}\nobreak}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\repo}{https://github.com/AyoubElho/game-sales-cml}
+\newcommand{\note}[1]{\par\noindent\begingroup\setlength{\fboxsep}{9pt}\colorbox{mint}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\endgroup\par}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\thd}[1]{\textsf{\textbf{#1}}}
+\newcommand{\captiontext}[1]{\par{\small\color{muted}#1\par}}
+\newcommand{\matrixpanel}[5]{\begin{minipage}{.48\linewidth}\centering
+ {\sffamily\bfseries #1}\par\smallskip
+ \begin{tabular}{@{}lrr@{}}\toprule &\multicolumn{2}{c}{Predicted}\\
+ Actual & Below 1M & 1M+\\\midrule
+ Below 1M & \cellcolor{mint}#2 & \cellcolor{sand}#3\\
+ 1M+ & \cellcolor{sand}#4 & \cellcolor{mint}#5\\\bottomrule
+ \end{tabular}\end{minipage}}
+\begin{document}\color{ink}
+
+\startpage{data}{Project and data}
+\titletext{CI/CD for machine learning\\experiments with CML}
+{\large Predicting million-selling video game releases\par}
+\medskip
+We built a GitHub workflow that turns a change in model configuration into an experiment a teammate can review. In the demonstration, a second commit reran the tests and training, then updated the same pull request (PR) comment with fresh scores and charts.
+
+\note{\textbf{What did the experiment find?} On 1,783 later releases, logistic regression raised F1 from \textbf{0.273 to 0.468}. It flagged 796 fewer low-selling releases as hits, but missed 58 more actual hits.}
+
+\subhead{What could we predict at release?}
+Each observation is one game on one platform. We classified a release as a hit when the snapshot recorded at least one million units sold worldwide. This defines success by sales volume. Profitability would also require cost data.
+
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule \thd{Role} & \thd{Fields and rationale}\\\midrule
+Inputs & Platform, genre, publisher and release year are known at launch.\\
+Outcome & Global sales supply the million-copy label.\\
+Excluded & Regional sales and sales rank reveal the outcome. Omitting the title limits memorization across ports of the same game.\\\bottomrule
+\end{tabularx}
+
+\subhead{Which releases entered the experiment?}
+We used Gregory Smith's VGChartz-derived catalogue. The loader checks the frozen CSV's SHA-256 digest, required columns, sales values and release years. \href{https://zenodo.org/records/5898311}{Dataset record and download.}
+
+\begin{tabularx}{\linewidth}{@{}Lr@{}}
+\toprule \thd{Cleaning step} & \thd{Releases}\\\midrule
+Source catalogue & 16,598\\
+Remove rows with no year to assign to a time window & $-271$\\
+Exclude releases after 2014 to reduce short sales histories & $-962$\\
+Remove both rows for one ambiguous title/platform/year & $-2$\\
+\rowcolor{mint}\textbf{Eligible releases} & \textbf{15,363}\\\bottomrule
+\end{tabularx}
+
+\newpage
+\startpage{pipeline}{CI/CD workflow}
+\titletext{How does a change reach the PR?}
+The developer changes \file{experiments.json}. GitHub Actions runs the experiment in Docker, and Continuous Machine Learning (CML) publishes the comparison where the team reviews the change.
+
+\begin{center}
+\begin{tikzpicture}[stage/.style={draw=linegray,fill=papergray,rounded corners=2pt,
+ minimum width=3.12cm,minimum height=11mm,align=center,font=\small\sffamily},flow/.style={->,thick,teal}]
+\node[stage] (pr) at (0,0) {Pull request\\\textbf{Change matrix}};
+\node[stage] (ci) at (3.82,0) {Docker\\\textbf{Test and train}};
+\node[stage] (out) at (7.64,0) {Actions artifact\\\textbf{Save results}};
+\node[stage,fill=mint] (cml) at (11.46,0) {CML\\\textbf{Update comment}};
+\draw[flow](pr)--(ci);\draw[flow](ci)--(out);\draw[flow](out)--(cml);
+\end{tikzpicture}
+\end{center}
+
+\subhead{Build and test}
+A relevant push or PR change starts \file{ml-ci.yml}. It builds a pinned Python 3.11 image, installs fixed package versions, checks syntax and runs nine tests. These cover data handling, preprocessing, metrics, baseline reproduction, report generation and failure cases. A failed test stops training.
+
+\subhead{Train and publish}
+The read-only training job evaluates the matrix in one CPU container with networking disabled. Actions keeps the JSON metrics, CSV comparisons, Markdown report and four PNG charts for 14 days. The charts show overall scores, F1, hyperparameter sensitivity and the winner's confusion matrix.
+
+After a successful PR run, \file{cml.yml} checks that the PR still points to the evaluated revision. The publisher uses trusted default-branch code and the built-in GitHub token to store the charts on a dedicated branch and update the CML comment.
+
+\subhead{What we verified}
+PR~\#1 demonstrated that CML updates the same comment after a second commit. In PR~\#3 we tested stronger regularization. All nine tests passed and local metrics matched the CI artifact byte for byte. CML posted the eight-candidate comparison and charts before merge. \href{\repo/pull/3/files}{Configuration change} \enspace$\cdot$\enspace \href{\repo/actions/runs/45082708455}{Training run} \enspace$\cdot$\enspace \href{\repo/pull/3\#issuecomment-7087516238}{CML report}.
+
+\subhead{Reproduce the demonstration}
+With Docker installed and access to the private repository, use the following Bash commands.
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{teal},framesep=6pt]
+git clone https://github.com/AyoubElho/game-sales-cml.git
+cd game-sales-cml
+git switch --detach 35486a24184f4fd2a500c8d552960ffb3d82b134
+docker build -t game-sales-cml .
+docker run --rm game-sales-cml python -m unittest discover -s tests -v
+mkdir -p reports
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/reports:/app/reports" game-sales-cml
+\end{Verbatim}
+Open \file{reports/report.md} for the charts or \file{reports/metrics.json} for the underlying scores.
+
+\newpage
+\startpage{models}{Model selection}
+\titletext{How did we choose the model?}
+We compared eight candidates on three historical release windows. A genre-only logistic regression supplied the baseline. Each candidate used all four launch features, balanced class weights and a fixed random seed of 42.
+
+\subhead{Train on earlier years, score the next releases}
+We fitted preprocessing anew for each training window. The pipeline fills missing categorical values (58 publisher entries were missing in the raw file), one-hot encodes categories and scales the year. It groups categories seen fewer than five times and accepts unseen categories when scoring later releases.
+
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule \thd{Purpose} & \thd{Train through} & \thd{Train rows} & \thd{Score on} & \thd{Scored rows}\\\midrule
+Validation 1 & 2005 & 6,113 & 2006--07 & 2,210\\
+Validation 2 & 2007 & 8,323 & 2008--09 & 2,859\\
+Validation 3 & 2009 & 11,182 & 2010--11 & 2,398\\
+Final test & 2011 & 13,580 & 2012--14 & 1,783\\\bottomrule
+\end{tabularx}
+
+\subhead{Rank candidates by mean validation F1}
+Precision measures how many predicted hits reach a million sales. Recall measures how many actual hits we detect. We selected by F1, their harmonic mean, because most releases fall below the threshold. Each validation window carried equal weight.
+
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule \thd{Configuration} & \thd{Accuracy} & \thd{Precision} & \thd{Recall} & \thd{F1}\\\midrule
+\rowcolor{mint}\textbf{Logistic, $C=0.5$} & 0.813 & 0.269 & 0.497 & \textbf{0.345}\\
+Logistic, $C=1$ & 0.814 & 0.268 & 0.492 & 0.344\\
+Logistic, $C=0.25$ & 0.813 & 0.266 & 0.492 & 0.342\\
+Forest, depth 12 & 0.859 & 0.330 & 0.369 & 0.341\\
+Logistic, $C=0.1$ & 0.816 & 0.266 & 0.472 & 0.335\\
+Forest, depth 9 & 0.845 & 0.302 & 0.383 & 0.331\\
+Forest, depth 9, minimum leaf 4 & 0.838 & 0.289 & 0.397 & 0.330\\
+Forest, depth 6 & 0.831 & 0.277 & 0.406 & 0.327\\\midrule
+Genre-only baseline & 0.555 & 0.125 & 0.556 & 0.203\\\bottomrule
+\end{tabularx}
+\captiontext{All forests had 80 trees. For logistic regression, $C$ controls inverse regularization strength. The two depth-9 rows are the additions from PR~\#1.}
+
+\subhead{How close was the decision?}
+PR~\#2 introduced $C=0.5$. PR~\#3 halved it to $C=0.25$ to test stronger regularization. Mean F1 fell from 0.345 to 0.342. We kept $C=0.5$ and refitted it on releases through 2011 for the final test.
+
+\newpage
+\startpage{results}{Results}
+\titletext{What changed on later releases?}
+In the 2012--14 test cohort, 254 of 1,783 releases reached a million sales (14.2\%). The selected model raised precision from 16.5\% to 40.7\%. It also detected a smaller share of actual hits.
+
+\subhead{Final test scores}
+\begin{tabularx}{\linewidth}{@{}Lrrrr@{}}
+\toprule \thd{Model} & \thd{Accuracy} & \thd{Precision} & \thd{Recall} & \thd{F1}\\\midrule
+Genre baseline & 0.408 & 0.165 & 0.780 & 0.273\\
+\rowcolor{mint}\textbf{Selected logistic regression} & 0.822 & 0.407 & 0.551 & \textbf{0.468}\\
+Score difference & $+0.414$ & $+0.242$ & $-0.228$ & $+0.196$\\
+Relative change & $+101.5\%$ & $+146.2\%$ & $-29.3\%$ & $+71.7\%$\\\bottomrule
+\end{tabularx}
+\captiontext{Differences use unrounded scores. Relative change divides the difference by the baseline value.}
+
+\subhead{Which predictions changed?}
+\begin{center}
+\matrixpanel{Genre baseline}{529}{1,000}{56}{198}\hfill
+\matrixpanel{Selected logistic regression}{1,325}{204}{114}{140}
+\end{center}
+\captiontext{Read each row across. Among the 254 actual million-sellers, the selected model missed 114 and identified 140. Shaded amber cells count errors.}
+
+\note{\textbf{The practical trade-off.} The baseline flagged 1,198 releases for review. The selected model flagged 344. That smaller shortlist contained 204 false leads instead of 1,000, while the number of missed million-sellers rose from 56 to 114.}
+
+\subhead{What the evidence supports}
+\textbf{Sales timing.} The snapshot gives cumulative sales and release years. Releases have different follow-up times, and the dates on which sales became observable are unknown. The test measures performance on later release cohorts. Reconstructing forecasts as they would have been made each year would require dated sales observations.
+
+\textbf{Catalogue coverage.} The dataset description gives an inclusion floor of 100,000 copies, while the file contains sales as low as 10,000. The findings apply to releases captured in this catalogue. Extending them to all launches would require documented coverage and a fixed sales horizon.
+
+\textbf{Engineering outcome.} A reviewer can trace the selected model from the configuration change to the held-out scores and charts in a single PR comment, then reproduce the run from its commit. \href{\repo/pull/3\#issuecomment-7087516238}{View the verified PR~\#3 report.}
+\end{document}
