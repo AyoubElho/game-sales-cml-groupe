@@ -49,7 +49,7 @@ Every run writes `metrics.json` with all fold metrics, configurations, classific
 
 Each run writes `monitoring.json`. It compares each candidate's mean validation F1 with the genre baseline. A candidate below the baseline produces a warning in GitHub Actions and the CML report. This rule is an educational regression signal, not a validated production acceptance threshold. It does not fail the workflow or monitor deployed predictions. There is no deployed prediction service, live alerting, production data drift detection, or rollback mechanism in this project.
 
-GitHub stores Actions artifacts for up to 90 days, subject to repository retention policy. After this change is merged into the default branch, the CML publisher additionally commits each successful open PR's metrics, comparison, monitoring and metadata beside its charts on `cml-assets/pr-N`. The PR comment links to the specific asset commit. Runs on pushes keep their Actions artifact. To reproduce a PR experiment, check out its code revision, use the recorded dataset digest and matrix, then run the Docker commands above.
+GitHub stores Actions artifacts for up to 90 days, subject to repository retention policy. The CML publisher additionally commits each successful open PR's metrics, comparison, monitoring and metadata beside its charts on `cml-assets/pr-N`. The PR comment links to the specific asset commit. Runs on pushes keep their Actions artifact. To reproduce a PR experiment, check out its code revision, use the recorded dataset digest and matrix, then run the Docker commands above.
 
 ## Experiment design
 
@@ -82,11 +82,11 @@ The versioned experiment matrix determines the candidates, so use the generated 
 
 ## GitHub Actions and CML
 
-Relevant pushes and PR opens, updates and reopens trigger **ML experiments**. Documentation-only changes are skipped. The job checks syntax and runs tests before training. On success it uploads the report bundle for 14 days. The Actions tab also supports manual runs.
+Relevant pushes and PR opens, updates and reopens trigger **ML experiments**. Documentation-only changes are skipped. The job checks syntax and runs tests before training. On success it uploads the report bundle for up to 90 days, subject to the repository retention policy. The Actions tab also supports manual runs.
 
 **Publish CML report** runs after successful PR experiments. It uses code from the default branch, checks that the PR is still open at the evaluated head, and reads fixed filenames from that run’s artifact. The training job has read-only repository access. The separate publisher uses the built-in GitHub token with Actions read, contents write for chart commits, and pull-request write for comments. No personal token or external image host is required. Repository Actions policy must permit these permissions. [GitHub workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) · [CML comment command](https://cml.dev/doc/ref/comment)
 
-Four charts and the structured run records are stored on a `cml-assets/pr-N` branch after the publisher change reaches the default branch. The PR comment embeds the specific chart commit, so readers with repository access can review it after the Actions artifact expires. CML updates the marked comment on later successful runs. Push runs produce artifacts and PR runs also publish comments.
+Four charts and the structured run records are stored on a `cml-assets/pr-N` branch. The PR comment embeds the specific chart commit, so readers with repository access can review it after the Actions artifact expires. CML updates the marked comment on later successful runs. Push runs produce artifacts and PR runs also publish comments.
 
 ## Classroom demonstration
 
