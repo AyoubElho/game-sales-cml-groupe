@@ -1,0 +1,35 @@
+name: Publish CML report
+on:
+  workflow_run:
+    workflows: ['ML experiments']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: cml-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6, trusted default-branch revision
+      - uses: iterative/setup-cml@e5f9f4673e0a8f275c45cc66dbbfd29c8469fb4e # v2
+        with:
+          version: '0.20.6'
+          vega: 'false'
+      - name: Publish charts and update the PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_TOKEN: ${{ github.token }}
+          PYTHONPATH: .
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python3 .github/scripts/publish.py

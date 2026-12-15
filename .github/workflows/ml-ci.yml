@@ -1,0 +1,50 @@
+name: ML experiments
+on:
+  push:
+    branches-ignore: ['cml-assets/**']
+    paths: ['src/**', 'tests/**', 'data/dataset.json', 'baseline/**', 'experiments.json', 'requirements.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['src/**', 'tests/**', 'data/dataset.json', 'baseline/**', 'experiments.json', 'requirements.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: experiments-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build pinned Python environment
+        run: docker build -t game-sales-cml .
+      - name: Validate and test
+        run: |
+          docker run --rm game-sales-cml python -m compileall -q src tests
+          docker run --rm game-sales-cml python -m unittest discover -s tests -v
+      - name: Train, select and report
+        run: |
+          mkdir -p reports
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -e GITHUB_SHA -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
+            -e EXPERIMENT_IMAGE_ID="$(docker image inspect game-sales-cml --format '{{.Id}}')" \
+            -v "$PWD/reports:/app/reports" game-sales-cml
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          status = json.loads(Path("reports/monitoring.json").read_text())
+          for alert in status["alerts"]:
+              print(f"::warning::{alert['experiment']}: {alert['message']}")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: experiment-report
+          path: reports/
+          if-no-files-found: error
+          retention-days: 90
