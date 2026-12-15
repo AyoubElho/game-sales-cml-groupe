@@ -18,6 +18,11 @@ VALIDATION_WINDOWS = [(2006, 2007), (2008, 2009), (2010, 2011)]
 
 def load_data(path=DATA, *, expected_hash=DIGEST):
     path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Dataset not found at {path}. Run 'python -m src.fetch_data' "
+            "from the project root before starting the experiment."
+        )
     if expected_hash and sha256(path.read_bytes()).hexdigest() != expected_hash:
         raise ValueError("Dataset checksum mismatch")
     frame = pd.read_csv(path)

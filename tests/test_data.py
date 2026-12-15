@@ -60,6 +60,8 @@ class DataTests(unittest.TestCase):
     def test_invalid_input_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "invalid.csv")
+            with self.assertRaisesRegex(FileNotFoundError, "python -m src.fetch_data"):
+                load_data(path)
             path.write_text("Genre\nRPG\n")
             with self.assertRaisesRegex(ValueError, "checksum"):
                 load_data(path)
