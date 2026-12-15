@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "rule": "Each candidate's mean validation F1 should meet the genre baseline",
+  "baseline_validation_f1": 0.2028153421531663,
+  "alerts": []
+}
