@@ -10,7 +10,7 @@ from .data_loader import CATEGORICAL
 def pipeline(estimator, *, baseline=False):
     encode = make_pipeline(
         SimpleImputer(strategy="constant", fill_value="(unknown)"),
-        OneHotEncoder(handle_unknown="ignore", min_frequency=5),
+        OneHotEncoder(handle_unknown="ignore", min_frequency=6),
     )
     transforms = [("categories", encode, ["Genre"] if baseline else CATEGORICAL)]
     if not baseline:
