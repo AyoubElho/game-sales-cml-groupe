@@ -10,13 +10,28 @@ Predict whether a game on a particular platform reaches **one million recorded w
 
 ## Run locally
 
-Use Python 3.11 on Linux for the reference environment. The versioned `data/dataset.json` manifest identifies a commit-pinned public mirror of the Zenodo snapshot and its SHA-256 digest. Run these commands from the project root.
+Use Python 3.11 on Linux for the reference environment. DVC tracks the dataset in `data/vgsales.csv.dvc`. The Google Drive remote is configured in `.dvc/config`. The `data/dataset.json` manifest records the Zenodo snapshot's SHA-256 digest and public mirror.
+
+### Restore the dataset from Google Drive
+
+From the project root, install DVC in a separate environment and restore the dataset:
+
+~~~bash
+python3.11 -m venv .venv-dvc
+.venv-dvc/bin/python -m pip install -r requirements-dvc.txt
+.venv-dvc/bin/dvc pull data/vgsales.csv.dvc
+~~~
+
+The first pull may prompt for Google authorization. Use an account with access to the [DVC storage folder](https://drive.google.com/drive/folders/1bXlpUGR5PPVS7xIyWk149wBZIiW-jbgL). Git ignores the restored CSV. To retrieve the same snapshot from the public mirror, run `python -m src.fetch_data`.
+
+### Run the experiments
+
+After restoring the dataset, install the experiment dependencies and run the tests and experiments:
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m src.fetch_data
 python -m unittest discover -s tests -v
 python -m src.experiments
 ```
@@ -33,7 +48,7 @@ docker run --rm --network none --user "$(id -u):$(id -g)" \
   -v "$PWD/reports:/app/reports" game-sales-cml
 ```
 
-The Dockerfile pins the Python base image by digest and Python dependencies by version. During the build it fetches the dataset from the manifest's commit-pinned mirror and verifies its SHA-256 digest against the Zenodo snapshot. The runtime and tests work without network access. A custom matrix can be run locally with `python -m src.experiments --config my-matrix.json --output reports/trial`.
+The Dockerfile pins the Python base image by digest and Python dependencies by version. If the CSV was restored by DVC before the build, Docker verifies and reuses it. On a fresh GitHub Actions checkout, the build downloads the same snapshot from the commit-pinned public mirror and verifies its SHA-256. Pull requests can therefore run without Google Drive credentials. The runtime and tests work without network access. A custom matrix can be run locally with `python -m src.experiments --config my-matrix.json --output reports/trial`.
 
 From a new clone, the complete reproduction command is:
 
@@ -41,7 +56,7 @@ From a new clone, the complete reproduction command is:
 docker build -t game-sales-cml . && mkdir -p reports && docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/reports:/app/reports" game-sales-cml
 ```
 
-The image build needs Internet access to retrieve Python packages and the dataset. If the retrieved file changes, the checksum stops the build. To use a different snapshot, update the manifest and the expected data tests and baseline together. Historical commits in the original repository still contain the original CSV.
+The image build needs Internet access to retrieve Python packages and, if not already restored, the dataset. The download must match the expected SHA-256. See the [dataset notes](data/README.md) for the procedure to version a new snapshot. Historical commits in the original repository still contain the original CSV.
 
 ### Environment variables
 
@@ -86,7 +101,7 @@ The versioned experiment matrix determines the candidates, so use the generated 
 
 | Location | Purpose |
 |---|---|
-| `data/`, `src/fetch_data.py`, `src/data_loader.py` | Dataset manifest and retrieval, provenance, validation and chronological splits |
+| `.dvc/config`, `data/`, `src/fetch_data.py`, `src/data_loader.py` | DVC remote and pointer, provenance, SHA-256 validation, mirror retrieval and chronological splits |
 | `src/train.py`, `src/baseline.py`, `baseline/` | Fold-local pipelines and versioned baseline reference |
 | `experiments.json`, `src/experiments.py`, `src/evaluate.py` | Experiment matrix, training, selection and evaluation |
 | `src/plots.py`, `src/report_generator.py` | Four PNG figures and Markdown rendering |

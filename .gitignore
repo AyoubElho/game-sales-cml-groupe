@@ -1,4 +1,5 @@
 .venv/
+.venv-dvc/
 __pycache__/
 reports/
 .pytest_cache/

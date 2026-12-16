@@ -1,6 +1,14 @@
 # Video Games Sales
 
-Gregory Smith compiled this snapshot from VGChartz. The tracked `dataset.json` file is the version manifest. It specifies the public remote URL, filename and SHA-256. Run `python -m src.fetch_data` to download and verify the file, or build Docker, which performs the same step. The verified CSV is ignored by Git. Earlier commits in the original repository still contain it. The Zenodo record lists CC BY 4.0 and MD5 `67fa6f5efdc100db4586aa80556e8620`. [Dataset and download](https://zenodo.org/records/5898311) · [License](https://creativecommons.org/licenses/by/4.0/)
+Gregory Smith compiled this snapshot from VGChartz. Git tracks `vgsales.csv.dvc` and the Google Drive remote in `.dvc/config`. DVC stores the CSV separately. The `dataset.json` manifest records the public source, filename and expected SHA-256. Git ignores the verified CSV. Earlier commits in the original repository still contain it. The Zenodo record lists CC BY 4.0 and MD5 `67fa6f5efdc100db4586aa80556e8620`. [Dataset and download](https://zenodo.org/records/5898311) · [License](https://creativecommons.org/licenses/by/4.0/)
+
+## Retrieve or update the snapshot
+
+From the project root, set up DVC as described in the [README](../README.md#restore-the-dataset-from-google-drive), then run `dvc pull data/vgsales.csv.dvc`. The `drive` remote is the default. Collaborators need access to the Drive folder and authorize DVC using their own accounts. Keep OAuth credentials out of Git and Docker.
+
+In GitHub Actions, the Docker build retrieves the same snapshot from the public mirror using `python -m src.fetch_data`. Both paths supply the CSV checked against the same SHA-256 before training.
+
+To track a new snapshot, update `dataset.json` with its pinned public source and SHA-256. Replace the local CSV, then run `dvc add data/vgsales.csv` and `dvc push data/vgsales.csv.dvc` from an account with write access to the Drive folder. Update the data assertions and regenerate `baseline/baseline_metrics.json` with `python -m src.baseline`. Commit the pointer, manifest and related test or reference changes together.
 
 Each row describes a game on one platform. The 11 columns are rank, title, platform, release year, genre, publisher, four regional sales totals and global sales. Sales are recorded in millions. The source describes a 100,000-copy inclusion floor, but the CSV contains values down to 0.01 million. Results apply to releases captured in this catalogue.
 
