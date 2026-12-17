@@ -5,7 +5,7 @@
 !experiments.json
 !data/
 !data/dataset.json
-data/vgsales.csv
+!data/vgsales.csv
 !baseline/
 !baseline/baseline_metrics.json
 !tests/

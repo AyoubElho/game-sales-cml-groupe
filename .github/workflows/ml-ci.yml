@@ -2,10 +2,10 @@ name: ML experiments
 on:
   push:
     branches-ignore: ['cml-assets/**']
-    paths: ['src/**', 'tests/**', 'data/dataset.json', 'baseline/**', 'experiments.json', 'requirements.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
+    paths: ['src/**', 'tests/**', 'data/dataset.json', 'data/*.dvc', '.dvc/config', 'baseline/**', 'experiments.json', 'requirements.txt', 'requirements-dvc.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
   pull_request:
     types: [opened, synchronize, reopened]
-    paths: ['src/**', 'tests/**', 'data/dataset.json', 'baseline/**', 'experiments.json', 'requirements.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
+    paths: ['src/**', 'tests/**', 'data/dataset.json', 'data/*.dvc', '.dvc/config', 'baseline/**', 'experiments.json', 'requirements.txt', 'requirements-dvc.txt', 'Dockerfile', '.dockerignore', '.github/workflows/**', '.github/scripts/**']
   workflow_dispatch:
 
 permissions:

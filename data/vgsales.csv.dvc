@@ -1,0 +1,5 @@
+outs:
+- md5: 67fa6f5efdc100db4586aa80556e8620
+  size: 1355781
+  hash: md5
+  path: vgsales.csv

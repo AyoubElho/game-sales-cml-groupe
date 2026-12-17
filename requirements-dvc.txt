@@ -1,0 +1,4 @@
+dvc[gdrive]==3.67.1
+# PyDrive2 supports this pyOpenSSL version. Pin it to avoid selecting 22.0.0
+# with a newer cryptography release, which fails when importing OpenSSL.
+pyOpenSSL==24.2.1
