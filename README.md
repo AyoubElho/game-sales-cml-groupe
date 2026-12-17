@@ -109,4 +109,3 @@ PR #1 runs this exercise on GitHub. Its first experiment adds a depth-9 forest. 
 2. Open a PR and inspect **ML experiments**. The job log shows the winning configuration and its holdout F1.
 3. Open the CML comment in the PR conversation. Compare the validation precision and recall, then read the held-out confusion matrix.
 4. Change one parameter on the PR branch. After both workflows succeed, the same comment points to the new run. The training run also exposes the full JSON and CSV for inspection.
-good to know from oussama
