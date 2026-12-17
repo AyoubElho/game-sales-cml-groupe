@@ -1,0 +1,119 @@
+{
+  "commit": "be514faa6b65cfaa0311d1a94326277306b1ecd2",
+  "working_tree_dirty": null,
+  "github_run_id": "50050205967",
+  "github_run_attempt": "1",
+  "image_id": "sha256:af65011f03cb2f3c721bb8b105d61587b74f48afb98105b4ffd4c7d4a50b65d7",
+  "dataset_sha256": "e2076095ffcae2a92dbc6de6ecbd54455ee034bb38da550b2dc385e9265d4ebe",
+  "requirements_sha256": "2889de4236e3d9d3e9e798549c1b6d3a738a8496f0117b6339450d1d4a3a5e6e",
+  "python": "3.11.18",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.2",
+    "matplotlib": "3.10.7"
+  },
+  "random_seed": 42,
+  "experiments": [
+    {
+      "id": "lr-c0.1",
+      "model": "logistic",
+      "params": {
+        "C": 0.1
+      }
+    },
+    {
+      "id": "lr-c025",
+      "model": "logistic",
+      "params": {
+        "C": 0.25
+      }
+    },
+    {
+      "id": "lr-c075",
+      "model": "logistic",
+      "params": {
+        "C": 0.75
+      }
+    },
+    {
+      "id": "lr-c1",
+      "model": "logistic",
+      "params": {
+        "C": 1.0
+      }
+    },
+    {
+      "id": "lr-c2",
+      "model": "logistic",
+      "params": {
+        "C": 2.0
+      }
+    },
+    {
+      "id": "lr-c3",
+      "model": "logistic",
+      "params": {
+        "C": 3.0
+      }
+    },
+    {
+      "id": "rf-d6",
+      "model": "forest",
+      "params": {
+        "max_depth": 6,
+        "n_estimators": 80
+      }
+    },
+    {
+      "id": "rf-d9",
+      "model": "forest",
+      "params": {
+        "max_depth": 9,
+        "n_estimators": 80
+      }
+    },
+    {
+      "id": "rf-d9-leaf4",
+      "model": "forest",
+      "params": {
+        "max_depth": 9,
+        "n_estimators": 80,
+        "min_samples_leaf": 4
+      }
+    },
+    {
+      "id": "rf-d12",
+      "model": "forest",
+      "params": {
+        "max_depth": 12,
+        "n_estimators": 80
+      }
+    },
+    {
+      "id": "lr-c05",
+      "model": "logistic",
+      "params": {
+        "C": 0.5
+      }
+    }
+  ],
+  "validation_windows": [
+    [
+      2006,
+      2007
+    ],
+    [
+      2008,
+      2009
+    ],
+    [
+      2010,
+      2011
+    ]
+  ],
+  "holdout": [
+    2012,
+    2014
+  ]
+}
