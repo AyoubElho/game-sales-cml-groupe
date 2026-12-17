@@ -8,6 +8,21 @@ A pull request that changes the experiment matrix trains CPU-only scikit-learn m
 
 Predict whether a game on a particular platform reaches **one million recorded worldwide unit sales**, using information available at release. Platform, genre, publisher and year enter the model. Global sales define the binary target. The frozen catalogue contains 16,598 releases and 15,363 pass the release-year and duplicate checks. See the column audit, source attribution, sample limitations and cleaning rules in the [dataset notes](data/README.md).
 
+## Reproduce with one command
+
+Install Git, Docker with a running daemon, and Make. Internet access is
+required to build the image. From a clean clone, run:
+
+```bash
+make reproduce
+```
+
+This builds the image and verifies the dataset through the existing build
+step, runs the tests, and executes the experiment without network access.
+A failure stops the sequence. Results and the execution log are saved in
+`reports/`. Use `make build`, `make test`, or `make experiment` to run
+individual stages after building.
+
 ## Run locally
 
 Use Python 3.11 on Linux for the reference environment. DVC tracks the dataset in `data/vgsales.csv.dvc`. The Google Drive remote is configured in `.dvc/config`. The `data/dataset.json` manifest records the Zenodo snapshot's SHA-256 digest and public mirror.
@@ -21,6 +36,17 @@ python3.11 -m venv .venv-dvc
 .venv-dvc/bin/python -m pip install -r requirements-dvc.txt
 .venv-dvc/bin/dvc pull data/vgsales.csv.dvc
 ~~~
+
+For a custom desktop OAuth client, configure the two values locally before
+pulling. Replace the placeholders with your own credentials from the same
+client. Never commit the JSON or `.dvc/config.local`.
+
+```bash
+dvc remote list
+dvc remote modify --local drive gdrive_client_id "CLIENT_ID"
+dvc remote modify --local drive gdrive_client_secret "CLIENT_SECRET"
+dvc pull -r drive
+```
 
 The first pull may prompt for Google authorization. Use an account with access to the [DVC storage folder](https://drive.google.com/drive/folders/1bXlpUGR5PPVS7xIyWk149wBZIiW-jbgL). Git ignores the restored CSV. To retrieve the same snapshot from the public mirror, run `python -m src.fetch_data`.
 

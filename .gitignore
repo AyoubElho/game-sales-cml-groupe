@@ -4,3 +4,10 @@ __pycache__/
 reports/
 .pytest_cache/
 data/vgsales.csv
+
+# Private OAuth credentials and local DVC configuration
+client_secret*.json
+credentials*.json
+.dvc/config.local
+.dvc/tmp/
+.dvc/cache/
