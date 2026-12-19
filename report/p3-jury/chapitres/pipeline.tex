@@ -1,0 +1,235 @@
+\chapter{Mise en œuvre du pipeline DevOps et MLOps}\label{ch:pipeline}
+\section{Versionnement du code et des données}
+Git conserve le code, les tests, les configurations et la référence.
+Sur \code{main} (\code{4e195d8}), le pointeur \code{data/vgsales.csv.dvc}
+identifie le CSV par MD5 et \code{.dvc/config} désigne le dossier Drive.
+Le CSV reste ignoré par Git. Le manifeste montré en figure~\ref{fig:manifeste}
+garde la provenance, le miroir épinglé et le SHA-256.
+
+La figure~\ref{fig:drive-dvc} montre l'objet stocké dans le
+\href{https://drive.google.com/drive/u/0/folders/1H4tS_yq2VDaUZyeL-iio1zRO0W9LyiLD}{dossier Drive \code{md5/67}}.
+Son nom correspond aux derniers caractères du MD5 du CSV.
+La figure~\ref{fig:recuperation} décrit la récupération directe.
+Après un blocage initial, un client OAuth de type application de bureau
+créé dans Google Cloud a permis l'authentification. Les identifiants
+sont configurés localement. Un \code{dvc pull} dans un répertoire neuf,
+sans cache DVC préchargé, a restauré le CSV depuis Drive. Son MD5
+\code{67fa6f5efdc100db4586aa80556e8620} et son SHA-256 correspondent
+aux empreintes attendues. Le remote Drive est configuré par défaut. DVC 3.67.1 a exécuté \code{dvc pull -r drive} avec succès sur le poste local. Les workflows utilisent le manifeste et le miroir public.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=4mm and 5mm]
+  \node[bloc] (g) {GitHub\\Pointeur DVC};
+  \node[bloc,right=of g] (a) {Authentification\\OAuth};
+  \node[bloc,right=of a] (d) {Google Drive};
+  \node[bloc,below=of d] (p) {\code{dvc pull}\\Restauration};
+  \node[bloc,left=of p] (v) {Vérification\\SHA-256};
+  \draw[flux] (g)--(a);\draw[flux] (a)--(d);
+  \draw[flux] (d)--(p);\draw[flux] (p)--(v);
+\end{tikzpicture}%
+}{Récupération des données depuis Drive.}{fig:recuperation}
+
+\capture[0.173\textheight]{16-drive-dvc.jpg}{0bp 0bp 0bp 0bp}
+  {Objet DVC stocké sur Google Drive.}{fig:drive-dvc}
+
+\section{Conteneurisation, Docker et commandes Make}
+La figure~\ref{fig:dockerfile} illustre le \code{Dockerfile} qui fige
+l'environnement d'exécution. L'image de base
+\code{python:3.11-slim-bookworm} est épinglée par son digest SHA-256
+(\code{a83ba18a...439e3b39}). Les variables d'environnement
+\code{OPENBLAS\_NUM\_THREADS=1} et \code{OMP\_NUM\_THREADS=1} limitent
+la variabilité numérique multithread, tandis que
+\code{PYTHONDONTWRITEBYTECODE=1}, \code{PYTHONUNBUFFERED=1} et
+\code{MPLCONFIGDIR=/tmp/matplotlib} garantissent un comportement propre
+en conteneur non root. Les dépendances de \code{requirements.txt} sont
+installées uniquement depuis des roues binaires
+(\code{--only-binary=:all:}, sans cache). L'étape
+\code{RUN python -m src.fetch\_data} vérifie le CSV déjà présent dans le
+contexte ou le télécharge depuis le miroir public épinglé en CI, ce qui
+permet aux PR de s'exécuter sans identifiants Drive. Une fois l'image
+construite, les tests et les expériences tournent intégralement hors
+réseau (\code{--network none}).
+
+Le \code{Makefile} du dépôt encapsule l'ensemble de ce cycle en cinq
+cibles reproductibles (tableau~\ref{tab:make}). Le montage du volume
+\code{\$PWD/reports:/app/reports} combiné à \code{--user "\$(id -u):\$(id -g)"}
+écrit les sorties avec les droits de l'utilisateur hôte, et
+\code{-e GITHUB\_SHA} associe explicitement la révision Git aux
+métadonnées produites.
+
+\boitetable{Cibles du \code{Makefile} et rôle dans la reproduction}{tab:make}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{0.21\linewidth}L{0.19\linewidth}Y@{}}
+\toprule
+Commande & Réseau requis & Action exécutée \\
+\midrule
+\code{make check} & Non & Vérifie la présence de \code{git}, \code{docker} et l'état du démon Docker. \\
+\code{make build} & Oui (1\textsuperscript{re} fois) & Construit l'image \code{game-sales-cml} et vérifie/récupère le CSV via \code{src.fetch\_data}. \\
+\code{make test} & Non & Lance \code{unittest discover -s tests -v} dans un conteneur jetable (\code{--rm --network none}). \\
+\code{make experiment} & Non & Exécute \code{src.experiments} hors réseau avec montage de \code{reports/} et injection de \code{GITHUB\_SHA}. \\
+\code{make reproduce} & Oui (build) & Enchaîne \code{build}, \code{test} et \code{experiment} en enregistrant le journal complet dans \code{reports/reproduce.log}. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Sur \code{main} (\code{4e195d8}), la commande \code{make reproduce} a
+confirmé la réussite des 12 tests et la sélection de \code{rf-d12}
+(F1 final de 0,4553), avec la trace finale
+«~Reproduction completed. Results: reports/~». Les commandes
+détaillées figurent en annexe~\ref{app:docker}.
+
+
+
+\section{Intégration continue avec GitHub Actions}
+La figure~\ref{fig:ci} distingue les deux workflows qui composent la
+chaîne automatisée. Le premier, \code{ML experiments}
+(\code{.github/workflows/ml-ci.yml}), s'exécute sur \code{ubuntu-latest}
+(délai maximal de 15 minutes) lors d'un \code{push} ou d'une
+\code{pull\_request} (\code{opened}, \code{synchronize}, \code{reopened})
+modifiant les chemins surveillés (\code{src/**}, \code{tests/**},
+\code{data/dataset.json}, \code{data/*.dvc}, \code{.dvc/config},
+\code{baseline/**}, \code{experiments.json}, \code{requirements*.txt},
+\code{Dockerfile}, \code{.dockerignore}, \code{.github/\allowbreak workflows/**},
+\code{.github/\allowbreak scripts/**}), ou à la demande via \code{workflow\_dispatch}.
+Les branches \code{cml-assets/**} sont explicitement ignorées afin
+d'éviter toute boucle de déclenchement. Ce workflow ne dispose que de
+\code{permissions: contents: read} et utilise un groupe de concurrence
+avec \code{cancel-in-progress: true} pour annuler les calculs obsolètes.
+Ses étapes enchaînent~:
+\begin{enumerate}
+  \item récupération du code avec \code{persist-credentials: false}~;
+  \item construction de l'image \code{game-sales-cml}~;
+  \item vérification syntaxique (\code{python -m compileall -q src tests})
+  puis exécution des 12 tests \code{unittest}~; un échec bloque
+  immédiatement le job avant tout entraînement~;
+  \item exécution du conteneur hors réseau avec montage de \code{reports/}
+  et injection de \code{GITHUB\_SHA}, \code{GITHUB\_RUN\_ID},
+  \code{GITHUB\_RUN\_ATTEMPT} et \code{EXPERIMENT\_IMAGE\_ID}~;
+  \item lecture de \code{reports/monitoring.json} (émission d'alertes
+  \code{::warning::} non bloquantes en cas de F1 inférieur à la référence)
+  et ajout du résumé Markdown dans \code{\$GITHUB\_STEP\_SUMMARY}~;
+  \item dépôt de l'artefact \code{experiment-report} avec une rétention
+  configurée à 90 jours.
+\end{enumerate}
+
+\diagramme{%
+\begin{tikzpicture}[node distance=5mm]
+  \node[bloc] (e) {Push, PR\\ou lancement manuel};
+  \node[bloc,right=of e] (m) {ML experiments\\Docker, tests et calcul};
+  \node[bloc,right=of m] (a) {Artefact\\Résultats et traces};
+  \node[bloc,right=of a] (p) {Publish CML report\\Si succès sur une PR};
+  \draw[flux] (e)--(m);\draw[flux] (m)--(a);\draw[flux] (a)--(p);
+\end{tikzpicture}%
+}{Deux workflows pour calculer les résultats et les publier.}{fig:ci}
+
+Les figures~\ref{fig:actions} et~\ref{fig:steps} montrent l'exécution de la
+PR n°~2. L'archive \code{experiment-report} (figure~\ref{fig:artefact})
+regroupe les quatre graphiques PNG, \code{metrics.json},
+\code{comparison.csv}, \code{monitoring.json}, \code{report.md} et
+\code{run\_metadata.json}. Ce dernier consigne la révision Git,
+l'identifiant et la tentative d'exécution CI, l'empreinte de l'image
+Docker, le SHA-256 des données et de \code{requirements.txt}, la version
+de Python et des quatre bibliothèques scientifiques, la graine aléatoire,
+la matrice d'expériences et les fenêtres temporelles.
+
+
+
+
+\section{Publication CML et supervision}
+Le second workflow, \code{Publish CML report}
+(\code{.github/workflows/cml.yml}), se déclenche uniquement via
+\code{workflow\_run} à la fin réussie d'un run \code{ML experiments}
+associé à une \code{pull\_request}. Cette séparation répond à une
+exigence de sécurité~: le code d'une PR est exécuté sans droits
+d'écriture, tandis que la publication dotée de
+\code{contents: write} et \code{pull-requests: write} exécute uniquement
+le script de confiance \code{.github/scripts/publish.py} issu de la
+branche par défaut, avec \code{iterative/setup-cml} figé en version
+\code{0.20.6}.
+
+La figure~\ref{fig:publication} résume les garde-fous appliqués par
+\code{publish.py}~:
+\begin{itemize}
+  \item vérification que la PR ciblée est toujours ouverte et que son
+  \code{head.sha} correspond exactement au commit exécuté~;
+  \item contrôle de taille de l'archive \code{experiment-report}
+  (limite de 16~Mo, 4~Mo par fichier interne), validation de la signature
+  binaire PNG des graphiques et de la syntaxe JSON des traces~;
+  \item publication des seuls fichiers attendus sur une branche d'assets
+  dédiée (\code{cml-assets/pr-N}) via des commandes Git de bas niveau
+  (\code{hash-object}, \code{mktree}, \code{commit-tree}), afin d'obtenir
+  des URL d'images stables et indépendantes du code de la PR~;
+  \item mise à jour idempotente du commentaire via
+  \code{cml comment update --publish=false --target=pr/N --watermark-title=video-game-experiments},
+  complété par les liens vers le run Actions et les fichiers JSON.
+\end{itemize}
+La supervision hors ligne compare le F1 moyen de validation de chaque
+candidat à celui de la référence fondée sur le genre et place le statut
+à \code{warning} (avec annotation \code{::warning::}) en cas de
+régression. Elle ne remplace pas un suivi en production.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=5mm]
+  \node[bloc] (r) {Run de PR\\réussi};
+  \node[bloc,right=of r] (c) {PR ouverte\\et révision vérifiée};
+  \node[bloc,right=of c] (f) {Lire l'artefact\\et épingler les liens};
+  \node[bloc,right=of f] (p) {CML\\Commentaire de PR};
+  \draw[flux] (r)--(c);\draw[flux] (c)--(f);\draw[flux] (f)--(p);
+\end{tikzpicture}%
+}{Contrôles et étapes de publication dans GitHub.}{fig:publication}
+
+\section{Collaboration Git et revue des Pull Requests}
+\subsection{PR n° 2 et n° 4 : pipeline et publication CML}
+La PR n°~2 ajoute le candidat \code{lr-c3}, avec \(C=3\). Les
+figures~\ref{fig:pr} et~\ref{fig:cml} relient cette modification au rapport
+publié par GitHub Actions pour l'exécution \code{49659665173}. Les résultats
+du chapitre suivant se rapportent à cette révision.
+
+
+\capture[0.195\textheight]{cml.jpg}{27bp 220bp 404bp 181bp}
+  {Commentaire CML publié sur la PR n°~2.}{fig:cml}
+
+La \href{https://github.com/AyoubElho/game-sales-cml-groupe/pull/4}{PR n°~4}
+porte sur le passage de \code{min\_frequency} de 5 à 6. Les
+figures~\ref{fig:pr4-ouverte} à~\ref{fig:pr4-merge} montrent sa proposition,
+son \href{https://github.com/AyoubElho/game-sales-cml-groupe/pull/4\#issuecomment-7789539265}{rapport CML},
+ses vérifications et sa fusion (\code{9874081}). Le rapport de cette PR
+sélectionne \code{rf-d12} (F1 final de 0,455). Les captures ne montrent pas
+d'approbation de revue humaine.
+
+
+
+
+
+
+
+\subsection{PR n° 5 : modification documentaire et revue humaine}
+La PR~n°~5 illustre la proposition d'une modification documentaire.
+Le compte \code{oussamafelouach}\allowbreak\code{-etu-lgtm} publie le commit
+\code{a5f1c12} sur \code{docs/improve-readme}. Une branche permet de
+préparer une modification séparément de \code{main}.
+
+La comparaison avec \code{main} permet ensuite de créer la demande
+\textit{Remove personal note from README}.
+
+Dans Files changed, la suppression de la note personnelle du README
+peut être examinée par Ayoub El Houani (\code{AyoubElho}).
+La figure~\ref{fig:pr5-diff} montre la différence affichée.
+
+La figure~\ref{fig:pr5-commentaire} présente le commentaire d'Ayoub
+El Houani. Il indique avoir examiné les modifications du README et
+juge les instructions claires et cohérentes avec le projet. Son accord
+est exprimé dans un commentaire de conversation. Cette trace documente
+une revue humaine. La figure suivante présente aussi la décision formelle.
+
+La figure~\ref{fig:pr5-fusion} montre la fusion de la PR n°~5 dans
+\code{main} par \code{AyoubElho}, au commit \code{d6232fa}.
+GitHub affiche zéro contrôle et aucun reviewer désigné sur cette capture.
+
+
+La figure~\ref{fig:pr5-approbation} affiche « approved » pour
+\code{AyoubElho}. Elle confirme l'enregistrement de son approbation dans
+GitHub. La capture de fusion documente séparément l'intégration dans
+\code{main}.
+\capture[0.27\textheight]{23-pr5-approbation.png}{0bp 0bp 0bp 0bp}
+ {Approbation formelle de la PR n°~5 par AyoubElho.}{fig:pr5-approbation}

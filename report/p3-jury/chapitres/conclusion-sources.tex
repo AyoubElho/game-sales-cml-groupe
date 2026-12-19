@@ -1,0 +1,26 @@
+\entree{Conclusion générale}
+Le projet P3 relie une modification versionnée à des expériences
+rejouables, à des résultats structurés et à un commentaire de PR. La
+démonstration de la PR n°~2 établit que la chaîne Docker et GitHub Actions
+exécute les tests et prend en compte un nouveau candidat, puis qu'un
+workflow distinct publie le compte rendu CML. Le modèle \code{lr-c05}
+obtient le meilleur F1 moyen en validation et un F1 de 0,468 au test final,
+contre 0,273 pour la référence. La baisse du rappel qualifie ce gain.
+
+L'apport principal du travail est de rendre chaque comparaison
+attribuable à un protocole et à une révision. Le projet a également
+permis de relier un choix de métrique, le contrôle des fuites de données
+et le rôle des tests dans une chaîne d'intégration continue. La relance externe de la révision 9874081 a réussi avec Buildah après un échec de construction Docker. Elle a sélectionné rf-d12 avec un F1 de 0,4553. La PR n° 5 documente également une approbation GitHub et une fusion. La récupération directe depuis Drive a réussi dans un répertoire neuf. DVC est intégré à main à la révision 4e195d8.
+L’annexe~\ref{app:repro} rassemble les preuves des vérifications réalisées.
+
+La commande \code{make reproduce} a réussi sur le poste local avec Docker, 12 tests réussis et un F1 de 0,4553. La relance externe précédente a utilisé Buildah.
+
+\section*{Webographie}
+\begin{itemize}
+\item Docker. Documentation. \url{https://docs.docker.com/}
+\item GitHub. Actions. \url{https://docs.github.com/en/actions}
+\item Iterative. DVC. \url{https://doc.dvc.org/}
+\item Iterative. CML. \url{https://cml.dev/doc}
+\item Scikit-learn. Documentation. \url{https://scikit-learn.org/stable/}
+\item Gregory Smith. Video Games Sales. \url{https://doi.org/10.5281/zenodo.5898311}
+\end{itemize}

@@ -1,0 +1,111 @@
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{10mm}
+  \includegraphics[width=0.40\linewidth,height=30mm,keepaspectratio]{figures/enset-logo.png}\par
+  \vspace{3mm}
+  {\large Filière / formation \enspace\formation\par}
+  \vfill
+  {\large\color{gris}MODULE DEVOPS ET MLOPS \enspace|\enspace PROJET P3\par}
+  \vspace{5mm}
+  {\Large Rapport de projet de fin de module\par}
+  \vspace{11mm}
+  {\color{trait}\rule{0.90\linewidth}{0.8pt}\par}
+  \vspace{6mm}
+  {\huge\bfseries\color{marine}CI/CD pour les expériences de\\[3pt]
+    Machine Learning avec CML\par}
+  \vspace{6mm}
+  {\color{trait}\rule{0.90\linewidth}{0.8pt}\par}
+  \vfill
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}ll@{}}
+    \textbf{Binôme} & \etudiantA \\
+                    & \etudiantB \\
+    \textbf{Encadrant} & \encadrant \\
+    \textbf{Année universitaire} & \anneeuniversitaire
+  \end{tabular}
+  \vfill
+  \href{\depot}{Dépôt GitHub du projet}\par
+  \vspace*{5mm}
+\end{titlepage}
+\frontmatter
+\hypersetup{pageanchor=true}
+
+\entree{Remerciements}
+Nous remercions l'enseignant du module pour les directives qui ont guidé
+la réalisation de ce projet. Nous remercions également les personnes qui
+ont constitué et mis à disposition le catalogue de ventes étudié.
+
+\presection{Résumé}
+Ce projet met en œuvre une chaîne d'intégration et de livraison continues
+pour comparer des modèles qui prédisent si un jeu, sur une plateforme donnée,
+atteindra un million de ventes mondiales recensées. Le traitement conserve
+15\,363 observations sur 16\,598. Une validation chronologique compare onze
+configurations de régression logistique et de forêt aléatoire à une
+référence fondée sur le genre.
+
+Sur main (4e195d8), Git versionne le code, le manifeste et le pointeur DVC. Une restauration depuis Drive avec OAuth a réussi dans un répertoire neuf. La commande \code{make reproduce} a réussi localement avec 12 tests réussis et un F1 de 0,4553. Docker
+fournit l'environnement. GitHub Actions exécute les tests et les expériences,
+puis un workflow distinct publie le compte rendu avec CML. Sur la pull
+request n°~2, les douze tests ont réussi et le compte rendu a été publié.
+Le modèle \code{lr-c05} obtient un F1 de 0,468 sur le test final, contre
+0,273 pour la référence. La précision augmente et le rappel diminue.
+Sur la révision 9874081, une relance externe avec Buildah a réussi après un échec de construction Docker. Le modèle rf-d12 obtient un F1 de 0,4553.
+
+\textbf{Mots-clés}\enspace DevOps, MLOps, CI/CD, CML, Docker, validation
+chronologique, classification binaire.
+
+\presection{Abstract}
+\begin{otherlanguage}{english}
+This project implements continuous integration and delivery for machine
+learning experiments. The models predict whether a video game release on a
+given platform will reach one million recorded worldwide sales. Data
+processing retains 15,363 of the 16,598 observations. Time-based
+validation compares eleven logistic regression and random forest
+configurations against a genre-only baseline.
+
+On main (4e195d8), Git tracks the code, dataset manifest and DVC pointer. An OAuth authenticated restore from Drive succeeded in a fresh directory. The local make reproduce run passed all 12 tests and selected rf-d12 with a test F1 of 0.4553. Docker provides the runtime,
+while GitHub Actions runs the tests and experiments. A separate workflow
+uses CML to publish the results. For pull request no.~2, all twelve automated
+tests passed and the report was posted. The selected configuration,
+\code{lr-c05}, achieved a test F1 score of 0.468 versus 0.273 for the
+baseline, with higher precision and lower recall. On revision 9874081, a fresh clone on another computer ran successfully with Buildah after Docker build failed. The selected rf-d12 model achieved a test F1 of 0.4553.
+
+\textbf{Keywords}\enspace DevOps, MLOps, CI/CD, CML, Docker, time-based
+validation, binary classification.
+\end{otherlanguage}
+
+\clearpage
+\begingroup
+\small
+\setlength{\baselineskip}{11pt}
+\setlength{\parskip}{0pt}
+\setlength{\cftbeforechapskip}{2pt}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{10pt}
+\tableofcontents
+\endgroup
+
+\chapter*{Figures, tableaux et abréviations}
+\begingroup
+\footnotesize
+\setlength{\parskip}{0pt}
+\setlength{\baselineskip}{10pt}
+\setlength{\cftbeforefigskip}{0pt}
+\setlength{\cftbeforetabskip}{0pt}
+\presection{Liste des figures}
+\listefigurescorps
+\presection{Liste des tableaux}
+\listetableauxcorps
+\presection{Liste des abréviations}
+\noindent
+\begin{tabularx}{\linewidth}{@{}lYlY@{}}
+\toprule
+CI/CD & Intégration et livraison continues & PR & \textit{Pull request} \\
+CML & \textit{Continuous Machine Learning} & DVC & \textit{Data Version Control} \\
+ML & Apprentissage automatique & MLOps & \textit{Machine Learning Operations} \\
+CSV & Format de données tabulaires & JSON & Format de données structurées \\
+CPU & Processeur & SHA-256 & Empreinte de contrôle sur 256 bits \\
+\bottomrule
+\end{tabularx}\par
+\endgroup

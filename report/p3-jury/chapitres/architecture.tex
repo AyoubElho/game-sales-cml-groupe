@@ -1,0 +1,91 @@
+\chapter{Architecture et environnement technologique}\label{ch:architecture}
+\section{Architecture globale de la solution}
+La figure~\ref{fig:architecture} relie les sources, le catalogue, le calcul
+et la publication. Le workflow CML lit l'artefact généré par l'expérience.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=8mm and 7mm]
+  \node[bloc,text width=40mm] (git) {Dépôt GitHub\\Code et manifeste};
+  \node[bloc,text width=40mm,right=of git] (ci) {GitHub Actions\\Docker, tests et calcul};
+  \node[bloc,text width=40mm,right=of ci] (archive) {Artefact du run\\Traces et graphiques};
+  \node[bloc,text width=40mm,below=of git] (data) {Instantané du CSV\\DVC ou miroir public};
+  \node[bloc,text width=40mm,below=of archive] (cml) {Workflow de publication\\Script du dépôt et CML};
+  \node[bloc,text width=40mm,below=of ci] (pr) {Pull request\\Commentaire et liens};
+  \draw[flux] (git)--(ci);
+  \draw[flux] (data.north)--++(0,4mm)-|(ci.south);
+  \draw[flux] (ci)--(archive);
+  \draw[flux] (archive)--(cml);
+  \draw[flux] (cml)--(pr);
+\end{tikzpicture}%
+}{Architecture globale de la chaîne d'expérimentation.}{fig:architecture}
+
+\section{Technologies et responsabilités}
+Le tableau~\ref{tab:tech} relie les outils aux traitements réalisés dans
+le dépôt.
+
+\boitetable{Technologies mobilisées et rôle dans la solution}{tab:tech}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}Y@{}}
+\toprule
+Technologie & Rôle \\
+\midrule
+Python 3.11 & Scripts d'expérimentation et tests \code{unittest}. \\
+scikit-learn & Prétraitement, entraînement et métriques. \\
+pandas et Matplotlib & Lecture du CSV, tableaux et graphiques. \\
+Git et GitHub & Révisions, hébergement du code et revue des changements. \\
+Docker & Environnement commun pour le poste local et la CI. \\
+GitHub Actions & Exécution des workflows et conservation des artefacts. \\
+CML & Publication du rapport technique dans les PR. \\
+DVC & Versionnement du pointeur des données et récupération depuis Drive. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+
+\section{Organisation du dépôt}
+La figure~\ref{fig:depot} situe les sources et les tests sur la branche
+\code{main}. \code{experiments.json} décrit les candidats, le manifeste
+identifie le catalogue et les workflows sont regroupés dans \code{.github/}.
+
+
+
+Le catalogue se prête à une comparaison sur CPU dans un environnement
+commun. CML fournit un retour au moment d'examiner la modification.
+
+\section{Chaîne complète de bout en bout}
+Pour situer précisément le rôle de chaque outil, la figure~\ref{fig:chaine-complete}
+retrace le parcours complet tel qu'il est réellement implémenté dans le dépôt,
+depuis le catalogue source jusqu'à la publication du rapport dans la PR.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=4.5mm and 4.5mm]
+  \node[bloc,text width=29mm,minimum height=11mm] (d) {1. Données\\\footnotesize\code{vgsales.csv}};
+  \node[bloc,text width=29mm,minimum height=11mm,right=of d] (dvc) {2. DVC / Manifeste\\\footnotesize MD5 et SHA-256};
+  \node[bloc,text width=29mm,minimum height=11mm,right=of dvc] (prep) {3. Préparation\\\footnotesize\code{data\_loader.py}};
+  \node[bloc,text width=29mm,minimum height=11mm,right=of prep] (train) {4. Entraînement\\\footnotesize 11 candidats + réf.};
+  \node[bloc,text width=29mm,minimum height=11mm,below=of train] (tests) {5. Tests\\\footnotesize 12 \code{unittest}};
+  \node[bloc,text width=29mm,minimum height=11mm,left=of tests] (dock) {6. Docker\\\footnotesize Image figée};
+  \node[bloc,text width=29mm,minimum height=11mm,left=of dock] (gha) {7. GitHub Actions\\\footnotesize\code{ml-ci.yml}};
+  \node[bloc,text width=29mm,minimum height=11mm,left=of gha] (cml) {8. CML\\\footnotesize\code{cml.yml} + PR};
+  \draw[flux] (d)--(dvc);
+  \draw[flux] (dvc)--(prep);
+  \draw[flux] (prep)--(train);
+  \draw[flux] (train)--(tests);
+  \draw[flux] (tests)--(dock);
+  \draw[flux] (dock)--(gha);
+  \draw[flux] (gha)--(cml);
+\end{tikzpicture}%
+}{Enchaînement complet des huit briques du pipeline (vue logique).}{fig:chaine-complete}
+
+Sur le plan opérationnel, deux chemins d'approvisionnement coexistent pour
+les mêmes octets vérifiés par l'empreinte SHA-256
+\code{e2076095...5e9265d4ebe}~: en local, DVC (\code{dvc pull -r drive})
+restaure le CSV depuis Google Drive~; dans l'image Docker construite par
+GitHub Actions, \code{src.fetch\_data} télécharge le même instantané depuis
+le miroir public épinglé dans \code{data/dataset.json}, sans nécessiter
+d'identifiants Drive en CI. De même, à l'exécution effective dans le
+workflow \code{ML experiments}, l'image Docker est construite d'abord, puis
+les tests (\code{compileall} et les 12 tests \code{unittest}) précèdent
+systématiquement l'entraînement et l'évaluation afin d'interrompre le job
+avant le calcul en cas d'anomalie. Enfin, le workflow distinct
+\code{Publish CML report} récupère l'artefact \code{experiment-report} et
+met à jour le commentaire CML sur la Pull Request ouverte.

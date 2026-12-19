@@ -1,0 +1,191 @@
+\chapter{Préparation des données et expérimentation Machine Learning}\label{ch:experimentation}
+\section{Présentation et exploration du jeu de données}
+\textit{Video Games Sales} est un catalogue attribué à Gregory Smith à partir
+de données de VGChartz. L'enregistrement Zenodo indique une licence
+CC BY 4.0. Une ligne décrit un jeu sur une plateforme.
+Le CSV contient 11 colonnes, dont les ventes régionales, les ventes mondiales,
+le rang et les caractéristiques de sortie. Les ventes sont exprimées en
+millions d'unités.
+
+L'audit recense 271 années et 58 éditeurs manquants dans le fichier initial.
+Les valeurs d'éditeur manquantes sont traitées par imputation. Le
+tableau~\ref{tab:audit} distingue les règles qui retirent des lignes
+et l'effectif conservé après les filtres.
+
+\boitetable{Effectifs du catalogue et filtres appliqués}{tab:audit}
+\begin{tabularx}{\linewidth}{@{}Yr@{}}
+\toprule
+Étape & Observations \\
+\midrule
+Catalogue initial & 16\,598 \\
+Année de sortie manquante & \( -271 \) \\
+Sortie postérieure à 2014 & \( -962 \) \\
+Clé titre--plateforme--année ambiguë après filtrage & \( -2 \) \\
+\textbf{Catalogue conservé} & \textbf{15\,363} \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+\section{Variables et définition de la cible}
+Une sortie appartient à la classe positive si
+\(\texttt{Global\_Sales} \geq 1{,}00\). Les entrées sont la plateforme, le
+genre, l'éditeur et l'année. Les ventes et le rang sont exclus des entrées
+pour éviter une fuite d'information. Le titre sert au contrôle des clés
+ambiguës. Son exclusion du modèle limite la mémorisation des jeux.
+
+\section{Nettoyage et prétraitement}
+La fonction \code{load\_data} (\code{src/data\_loader.py}) applique une
+séquence de contrôles stricts avant tout apprentissage. Elle vérifie d'abord
+la présence du fichier \code{data/vgsales.csv} et la concordance de son
+empreinte SHA-256 avec \code{data/dataset.json}, puis s'assure de la
+présence des colonnes requises (\code{Name}, \code{Global\_Sales},
+\code{Platform}, \code{Genre}, \code{Publisher}, \code{Year}). Les ventes
+mondiales sont converties en valeurs numériques avec contrôle de finitude
+et de positivité~; les années renseignées doivent être des entiers finis.
+
+Les règles de filtrage suivent ensuite l'ordre du tableau~\ref{tab:audit}~:
+retrait des 271 lignes sans année (incompatibles avec un découpage
+chronologique), exclusion des 962 sorties postérieures à 2014 (historiques
+de ventes trop courts près de la date de collecte), puis suppression des
+deux enregistrements formant une clé ambiguë \code{(Name, Platform, Year)}
+après filtrage. Le jeu nettoyé totalise 15\,363 sorties couvrant la période
+1980--2014, dont 1\,981 succès (\(\approx 12{,}9\,\%\)), réparties sur
+31 plateformes, 12 genres et 545 éditeurs recensés. Sur les 58 valeurs
+d'éditeur manquantes à l'état brut, 34 subsistent après filtrage et sont
+conservées pour être imputées au sein de chaque pli. La
+figure~\ref{fig:preparation} résume ce flux.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=5mm]
+  \node[bloc] (f) {Vérifier\\SHA-256 et schéma};
+  \node[bloc,right=of f] (c) {Filtrer\\Années et doublons};
+  \node[bloc,right=of c] (v) {Former\\4 variables et \code{hit}};
+  \node[bloc,right=of v] (p) {Imputer / encoder\\sur l'entraînement};
+  \draw[flux] (f)--(c);\draw[flux] (c)--(v);\draw[flux] (v)--(p);
+\end{tikzpicture}%
+}{Des données brutes au prétraitement dans chaque fenêtre.}{fig:preparation}
+
+Afin d'empêcher toute fuite de données, le prétraitement
+(\code{src/train.py}) est encapsulé dans un \code{Pipeline} scikit-learn
+ajusté exclusivement sur la partie d'entraînement de chaque fenêtre. Les
+variables catégorielles passent par un \code{SimpleImputer} constant
+(valeur \code{"(unknown)"}) suivi d'un \code{OneHotEncoder} avec
+\code{handle\_unknown="ignore"} et un seuil \code{min\_frequency} qui
+regroupe les modalités rares (fixé à 5 sur la révision \code{18482863} de
+la PR n°~2, puis relevé à 6 par la PR n°~4 au commit \code{f6ad8d2}). Pour
+les modèles candidats, l'année est en outre centrée et réduite par un
+\code{StandardScaler}.
+
+\section{Stratégie de validation chronologique}
+Un découpage aléatoire mélangerait des sorties futures et passées,
+exposant l'évaluation à une fuite temporelle (un éditeur ou une plateforme
+de la fin de période renseignerait sur des années antérieures). Le protocole
+retient donc trois fenêtres glissantes à entraînement croissant
+(\code{expanding windows})~: chaque modèle est entraîné exclusivement sur
+les années strictement antérieures à la fenêtre évaluée. Le
+tableau~\ref{tab:temps} précise les effectifs exacts et la proportion de
+succès calculés depuis \code{data/vgsales.csv}.
+
+\boitetable{Découpage temporel et répartition des classes}{tab:temps}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{0.16\linewidth}L{0.25\linewidth}Yrr@{}}
+\toprule
+Étape & Entraînement & Évaluation & Eff. (tr./év.) & Succès (év.) \\
+\midrule
+Validation 1 & 1980--2005 (966 succ.) & 2006--2007 & 6\,113 / 2\,210 & 242 (11,0\,\%) \\
+Validation 2 & 1980--2007 (1\,208 succ.) & 2008--2009 & 8\,323 / 2\,859 & 282 (9,9\,\%) \\
+Validation 3 & 1980--2009 (1\,490 succ.) & 2010--2011 & 11\,182 / 2\,398 & 237 (9,9\,\%) \\
+Test final & 1980--2011 (1\,727 succ.) & 2012--2014 & 13\,580 / 1\,783 & 254 (14,2\,\%) \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Les trois fenêtres de validation ont le même poids dans le calcul du F1
+moyen de sélection. Le jeu de test final (2012--2014, 1\,783 sorties dont
+254 succès) reste totalement isolé durant la sélection des hyperparamètres
+et n'est évalué qu'une seule fois après réentraînement du modèle gagnant
+et de la référence sur l'historique 1980--2011.
+
+\section{Modèles, métriques et sélection}
+Le fichier \code{experiments.json} définit onze configurations candidates
+comparées à une référence minimale. Toutes utilisent la pondération
+équilibrée des classes (\code{class\_weight="balanced"}) pour compenser
+la rareté des succès (\(12{,}9\,\%\)) ainsi qu'une graine fixe
+(\code{random\_state=42}) pour garantir le déterminisme. Les régressions
+logistiques emploient le solveur \code{liblinear} (\code{max\_iter=1000})
+et les forêts aléatoires s'exécutent en mono-thread (\code{n\_jobs=1}).
+Le tableau~\ref{tab:configs} récapitule la liste complète et le rôle de
+chaque configuration.
+
+\boitetable{Liste et rôle des modèles et configurations évalués}{tab:configs}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{0.17\linewidth}L{0.23\linewidth}L{0.21\linewidth}Y@{}}
+\toprule
+Identifiant & Famille & Paramètres clés & Rôle expérimental \\
+\midrule
+\code{baseline} & Rég. logistique & \code{Genre} seul & Référence minimale sans plateforme, éditeur ni année. \\
+\code{lr-c0.1} & Rég. logistique & \(C=0{,}1\) & Forte régularisation L2 (modèle linéaire prudent). \\
+\code{lr-c025} & Rég. logistique & \(C=0{,}25\) & Régularisation modérée à forte. \\
+\code{lr-c05} & Rég. logistique & \(C=0{,}5\) & Compromis intermédiaire de régularisation L2. \\
+\code{lr-c075} & Rég. logistique & \(C=0{,}75\) & Régularisation modérée à faible. \\
+\code{lr-c1} & Rég. logistique & \(C=1{,}0\) & Valeur par défaut de scikit-learn. \\
+\code{lr-c2} & Rég. logistique & \(C=2{,}0\) & Régularisation relâchée (ajoutée en PR n°~1). \\
+\code{lr-c3} & Rég. logistique & \(C=3{,}0\) & Régularisation faible (ajoutée en PR n°~2). \\
+\code{rf-d6} & Forêt aléatoire & \code{depth=6}, \code{n=80} & Interactions non linéaires fortement contraintes. \\
+\code{rf-d9} & Forêt aléatoire & \code{depth=9}, \code{n=80} & Profondeur intermédiaire sans contrainte de feuille. \\
+\code{rf-d9-leaf4} & Forêt aléatoire & \code{depth=9}, \code{leaf=4} & Même profondeur, lissage par taille de feuille min. \\
+\code{rf-d12} & Forêt aléatoire & \code{depth=12}, \code{n=80} & Modèle non linéaire le plus flexible testé. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+La figure~\ref{fig:config} montre la matrice avec le candidat \code{lr-c3}.
+La figure~\ref{fig:hyper} montre les F1 obtenus selon les périodes (exécution
+locale de la révision \code{18482863}).
+
+\duo{%
+  \capture[0.255\textheight]{08-configuration-experiences.jpg}{414bp 146bp 140bp 267bp}
+    {Configuration des onze candidats.}{fig:config}
+}{%
+  \capture[0.255\textheight]{f1-par-periode.pdf}{0bp 0bp 0bp 0bp}
+    {F1 par fenêtre de validation (révision \code{18482863}).}{fig:hyper}
+}
+
+Les métriques sont calculées pour la classe positive
+(\code{million\_seller}) à partir de la matrice de confusion~: vrais
+positifs (VP, succès correctement prédits), faux positifs (FP, jeux sous le
+million annoncés à tort comme succès), faux négatifs (FN, succès manqués)
+et vrais négatifs (VN, jeux sous le seuil correctement écartés).
+\begin{itemize}
+  \item \textbf{Précision} \(P = \frac{\mathrm{VP}}{\mathrm{VP}+\mathrm{FP}}\)~:
+  mesure la fiabilité des alertes positives~; une précision faible traduit
+  de nombreux faux espoirs d'investissement ou de mise en avant.
+  \item \textbf{Rappel} \(R = \frac{\mathrm{VP}}{\mathrm{VP}+\mathrm{FN}}\)~:
+  mesure la capacité à ne pas manquer de vrais succès~; un rappel faible
+  traduit des succès commerciaux ignorés par le modèle.
+  \item \textbf{F1-score} \(F_1 = \frac{2PR}{P+R}\)~: moyenne harmonique de
+  \(P\) et \(R\), elle pénalise tout déséquilibre extrême (un modèle qui
+  prédit toujours 0 a une \textit{accuracy} de \(85{,}8\,\%\) sur le test
+  final mais un \(F_1\) nul).
+  \item \textbf{Accuracy} \(\frac{\mathrm{VP}+\mathrm{VN}}{N}\)~: part
+  globale de prédictions exactes, présentée à titre indicatif mais impropre
+  comme critère principal face à une classe minoritaire.
+\end{itemize}
+L'écart relatif rapporte la différence absolue au score de référence si
+celui-ci est non nul.
+
+La figure~\ref{fig:apprentissage} sépare sélection et évaluation. Le meilleur
+F1 moyen sur les trois fenêtres détermine le candidat. L'ordre de la matrice
+départage les égalités. Le candidat et la référence sont réentraînés avant
+le test final.
+
+\diagramme{%
+\begin{tikzpicture}[node distance=5mm]
+  \node[bloc] (m) {Matrice et\\référence genre};
+  \node[bloc,right=of m] (t) {Entraîner et\\valider sur 3 fenêtres};
+  \node[bloc,right=of t] (s) {Choisir\\au F1 moyen};
+  \node[bloc,right=of s] (e) {Réentraîner\\et tester sur 2012--2014};
+  \draw[flux] (m)--(t);\draw[flux] (t)--(s);\draw[flux] (s)--(e);
+\end{tikzpicture}%
+}{Entraînement, sélection et évaluation finale.}{fig:apprentissage}
+

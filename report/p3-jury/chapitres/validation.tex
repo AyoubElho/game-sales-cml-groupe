@@ -1,0 +1,275 @@
+\chapter{Tests, résultats et validation}\label{ch:validation}
+\section{Tests et validation de la CI}
+Les tests \code{unittest} couvrent l'intégrité du CSV, les catégories
+inconnues, les métriques, la matrice de confusion et les sorties du pipeline.
+La figure~\ref{fig:tests} montre les 12 tests réussis de la PR n°~2.
+Le statut \code{ok} de la figure~\ref{fig:supervision} indique qu'aucun
+candidat ne passe sous le F1 moyen de référence.
+
+\duo{%
+\capture[0.158\textheight]{tests.jpg}{393bp 178bp 470bp 373bp}
+  {Résultat des tests GitHub Actions.}{fig:tests}
+}{%
+\capture[0.158\textheight]{03-resultats-et-supervision.jpg}{34bp 419bp 420bp 119bp}
+  {Statut de la supervision dans CML.}{fig:supervision}
+}
+
+\section{Comparaison des performances en validation}
+Deux états du prétraitement coexistent dans l'historique du dépôt, suite
+au relèvement de \code{min\_frequency} de 5 à 6 dans la PR n°~4 (commit
+\code{f6ad8d2}). Pour éviter toute confusion, les tableaux ci-dessous
+séparent explicitement les résultats de la révision \code{18482863}
+(PR n°~2, \code{min\_frequency=5}) et ceux de \code{main}
+(\code{4e195d8}, identiques à la PR n°~4 \code{9874081} et à la PR n°~6,
+\code{min\_frequency=6}).
+
+Le tableau~\ref{tab:validation} reprend les moyennes des trois fenêtres
+pour la révision \code{18482863}. Les figures~\ref{fig:perf}
+et~\ref{fig:f1} reprennent ces mêmes valeurs issues de la relance locale
+(\code{reports/local-run/metrics.json}).
+
+\boitetable{Moyennes de validation — révision \code{18482863} (PR n°~2, \code{min\_frequency=5})}{tab:validation}
+\small
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Configuration & Accuracy & Précision & Rappel & F1 \\
+\midrule
+Référence (genre) & 0,555 & 0,125 & 0,556 & 0,203 \\
+\code{lr-c0.1} & 0,816 & 0,266 & 0,472 & 0,335 \\
+\code{lr-c025} & 0,813 & 0,266 & 0,492 & 0,342 \\
+\rowcolor{pale}\textbf{\code{lr-c05}} & 0,813 & 0,269 & 0,497 & \textbf{0,345} \\
+\code{lr-c075} & 0,814 & 0,269 & 0,492 & 0,344 \\
+\code{lr-c1} & 0,814 & 0,268 & 0,492 & 0,344 \\
+\code{lr-c2} & 0,814 & 0,267 & 0,487 & 0,342 \\
+\code{lr-c3} & 0,815 & 0,267 & 0,482 & 0,341 \\
+\code{rf-d6} & 0,831 & 0,277 & 0,406 & 0,327 \\
+\code{rf-d9} & 0,845 & 0,302 & 0,383 & 0,331 \\
+\code{rf-d9-leaf4} & 0,838 & 0,289 & 0,397 & 0,330 \\
+\code{rf-d12} & 0,859 & 0,330 & 0,369 & 0,341 \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Sur cette révision, la forêt \code{rf-d12} obtient la meilleure accuracy
+moyenne, tandis que \code{lr-c05} arrive au premier rang selon le F1
+(\(0{,}345\) contre \(0{,}203\) pour la référence). Le candidat ajouté par
+la PR n°~2 (\code{lr-c3}) atteint un F1 de \(0{,}341\).
+
+Le passage de \code{min\_frequency} de 5 à 6 dans la PR n°~4 regroupe
+davantage de modalités rares (notamment de petits éditeurs) dans la
+catégorie peu fréquente. Le tableau~\ref{tab:validation-main} présente les
+moyennes enregistrées sur \code{main} (\code{4e195d8}, fichier
+\code{reports/metrics.json}) et confirmées à l'identique sur la relance
+externe (\code{9874081}). Les scores de la forêt \code{rf-d12} progressent
+alors en rappel (de 0,369 à 0,399) et en F1 moyen (de 0,341 à 0,348), ce
+qui la place légèrement devant \code{lr-c05} (0,346) et inverse le choix
+du modèle gagnant.
+
+\boitetable{Moyennes de validation — branche \code{main} \code{4e195d8} (\code{min\_frequency=6})}{tab:validation-main}
+\small
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Configuration & Accuracy & Précision & Rappel & F1 \\
+\midrule
+Référence (genre) & 0,555 & 0,125 & 0,556 & 0,203 \\
+\code{lr-c0.1} & 0,816 & 0,267 & 0,470 & 0,335 \\
+\code{lr-c025} & 0,813 & 0,267 & 0,494 & 0,343 \\
+\code{lr-c05} & 0,814 & 0,269 & 0,497 & 0,346 \\
+\code{lr-c075} & 0,814 & 0,269 & 0,493 & 0,344 \\
+\code{lr-c1} & 0,814 & 0,268 & 0,492 & 0,344 \\
+\code{lr-c2} & 0,813 & 0,266 & 0,489 & 0,342 \\
+\code{lr-c3} & 0,815 & 0,268 & 0,483 & 0,342 \\
+\code{rf-d6} & 0,843 & 0,291 & 0,358 & 0,312 \\
+\code{rf-d9} & 0,844 & 0,292 & 0,360 & 0,314 \\
+\code{rf-d9-leaf4} & 0,830 & 0,275 & 0,403 & 0,322 \\
+\rowcolor{pale}\textbf{\code{rf-d12}} & 0,852 & 0,318 & 0,399 & \textbf{0,348} \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Plusieurs configurations restent très proches après arrondi (écart de
+\(0{,}0026\) seulement entre \code{rf-d12} et \code{lr-c05} sur
+\code{main}). Le classement illustre la sensibilité du protocole à un
+choix de prétraitement apparemment mineur et justifie l'enregistrement
+systématique de la révision et des métadonnées.
+
+\duo{%
+\capture[0.240\textheight]{comparaison-metriques.pdf}{0bp 0bp 0bp 0bp}
+  {Métriques moyennes par candidat (révision \code{18482863}).}{fig:perf}
+}{%
+\capture[0.240\textheight]{comparaison-f1.pdf}{0bp 0bp 0bp 0bp}
+  {F1 moyen de la classe positive (révision \code{18482863}).}{fig:f1}
+}
+
+\section{Test final et analyse de la matrice de confusion}
+Le tableau~\ref{tab:testfinal} compare la référence aux deux modèles
+gagnants successifs sur la même cohorte de test final (2012--2014,
+1\,783 sorties dont 254 succès et 1\,529 jeux sous le million).
+
+\boitetable{Scores et matrices de confusion sur le jeu de test final (2012--2014)}{tab:testfinal}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+Modèle (révision) & Acc. & Préc. & Rappel & F1 & [VN, FP ; FN, VP] \\
+\midrule
+Référence genre (constante) & 0,408 & 0,165 & 0,780 & 0,273 & [529, 1\,000 ; 56, 198] \\
+\rowcolor{pale}\code{lr-c05} (PR n°~2, \code{18482863}) & 0,822 & 0,407 & 0,551 & \textbf{0,468} & [1\,325, 204 ; 114, 140] \\
+\code{rf-d12} (\code{main}, \code{4e195d8}) & 0,768 & 0,342 & 0,681 & 0,455 & [1\,196, 333 ; 81, 173] \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Ces effectifs éclairent concrètement le compromis entre précision, rappel
+et F1-score~:
+\begin{itemize}
+  \item La \textbf{référence fondée sur le genre} adopte un comportement
+  très permissif~: elle classe 1\,198 sorties en succès potentiels
+  (198 VP et 1\,000 FP). Elle capte ainsi 78,0\,\% des vrais succès, mais
+  seuls 16,5\,\% de ses alertes sont fondées, ce qui dégrade fortement le
+  F1 (0,273) et l'accuracy (0,408).
+  \item \textbf{\code{lr-c05} (PR n°~2, \code{min\_frequency=5})} réduit
+  drastiquement les faux positifs (de 1\,000 à 204, soit \(-79{,}6\,\%\)).
+  La précision bondit de 0,165 à 0,407 (\(+146{,}2\,\%\)) et le F1 gagne
+  \(+0{,}196\) (\(+71{,}7\,\%\)) pour atteindre 0,468. En contrepartie,
+  les faux négatifs passent de 56 à 114~: le rappel recule à 0,551
+  (\(-29{,}3\,\%\)), soit 58 succès supplémentaires manqués.
+  \item \textbf{\code{rf-d12} (\code{main}, \code{min\_frequency=6})}
+  offre un profil intermédiaire~: par rapport à la référence, la précision
+  double (0,342, \(+106{,}9\,\%\)) et le F1 progresse de \(+0{,}183\)
+  (\(+66{,}9\,\%\)) à 0,455, tout en conservant un rappel plus élevé que
+  \code{lr-c05} (0,681, soit 173 succès repérés et 81 manqués, pour
+  333 fausses alertes).
+\end{itemize}
+À titre de repère, un classifieur trivial qui prédirait systématiquement
+la classe majoritaire obtiendrait \(1\,529/1\,783 \approx 85{,}8\,\%\)
+d'accuracy sans repérer un seul succès (\(P=0\), \(R=0\), \(F_1=0\)).
+Ce constat justifie pleinement l'adoption du F1-score comme métrique de
+sélection. La figure~\ref{fig:confusion} représente la matrice de
+confusion de \code{lr-c05} (révision \code{18482863}).
+
+\capture[0.315\textheight]{matrice-confusion.pdf}{0bp 0bp 0bp 0bp}
+  {Matrice de confusion de \code{lr-c05} sur la cohorte 2012--2014 (révision \code{18482863}).}{fig:confusion}
+
+\section{Traçabilité entre branches, Pull Requests et commits}
+Pour lever toute ambiguïté entre les résultats issus de \code{main}, des
+Pull Requests et des différentes exécutions locales ou CI, le
+tableau~\ref{tab:tracabilite} associe chaque score vérifié à son
+contexte exact. Tous ces essais reposent sur le même instantané
+\code{vgsales.csv} (15\,363 sorties retenues, empreinte SHA-256
+\code{e2076095...5e9265d4ebe}).
+
+\boitetable{Registre de traçabilité des résultats vérifiés}{tab:tracabilite}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}YL{0.16\linewidth}L{0.14\linewidth}cL{0.10\linewidth}rr@{}}
+\toprule
+Contexte / Exécution & Branche & Commit & \code{min\_freq} & Modèle & F1 val. & F1 test \\
+\midrule
+Local (\code{local-run}) & \code{test/\allowbreak cml-pr-open} & \code{18482863} & 5 & \code{lr-c05} & 0,345 & 0,468 \\
+CI/CML PR n°~2 (run \code{49659665173}) & PR n°~2 $\to$ \code{main} & merge PR n°~2 & 5 & \code{lr-c05} & 0,345 & 0,468 \\
+CI/CML PR n°~4 (run \code{49934266680}) & PR n°~4 $\to$ \code{main} & merge PR n°~4 & 6 & \code{rf-d12} & 0,348 & 0,455 \\
+Relance externe (Buildah) & \code{main} & \code{9874081} & 6 & \code{rf-d12} & 0,348 & 0,455 \\
+CI/CML PR n°~6 (run \code{50050205967}) & PR n°~6 $\to$ \code{main} & merge PR n°~6 & 6 & \code{rf-d12} & 0,348 & 0,455 \\
+\rowcolor{pale}Local \code{make reproduce} & \code{main} & \code{4e195d8} & 6 & \code{rf-d12} & 0,348 & 0,455 \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Les archives CML dédiées aux Pull Requests (\code{origin/cml-assets/pr-2},
+\code{pr-4}, \code{pr-6}) référencent les commits de fusion synthétiques
+générés par GitHub Actions lors de l'événement \code{pull\_request}
+(\code{c79979a8}, \code{5dec391d}, \code{be514faa}), tandis que la
+référence constante sur \code{2012--2014} obtient invariablement un F1
+de \(0{,}2727\) (arrondi à \(0{,}273\)) sur l'ensemble des révisions.
+À noter également que trois anciens journaux conservés dans
+\code{reports/pr-*-run-4508*} correspondent à des essais antérieurs du
+dépôt d'origine (7, 8 et 9 candidats avant ajout de \code{lr-c2}/\code{lr-c3}),
+tous sélectionnant \code{lr-c05} à \(0{,}4682\).
+
+\section{Reproductibilité et portée de la validation}
+La relance de la révision \code{18482863} reproduit exactement le F1 de
+\code{0,4682} pour \code{lr-c05}. Sur la révision \code{9874081}, la
+relance externe (Ubuntu 24.04.5 LTS, x86\_64, 4 CPU, 7,81 Gio de RAM)
+sélectionne \code{rf-d12}, avec un F1 de \code{0,4553}. La construction
+Docker ayant échoué sur une restriction de montage, Buildah en mode
+chroot a construit l'image en 142 secondes. Les douze tests ont réussi
+et les métriques concordent au quatrième chiffre décimal avec la CI de la
+PR n°~4 et avec l'exécution locale \code{make reproduce} sur \code{main}
+(\code{4e195d8}). La fiche détaillée figure en annexe~\ref{app:repro}.
+
+Les journaux \code{run\_metadata.json} montrent une légère variation de
+version corrective de Python (\code{3.11.16} en \code{local-run} contre
+\code{3.11.18} sur \code{main} et sur la machine externe), sans impact
+observé sur les métriques, les versions des bibliothèques scientifiques
+étant rigoureusement identiques (\code{numpy 2.2.6}, \code{pandas 2.2.3},
+\code{scikit-learn 1.7.2}, \code{matplotlib 3.10.7}).
+
+\section{Limites du projet}
+Malgré la solidité de la chaîne d'expérimentation hors ligne, plusieurs
+limites structurantes doivent être soulignées~:
+\begin{itemize}
+  \item \textbf{Absence de déploiement en production}~: le pipeline
+  s'arrête à l'évaluation hors ligne et à la publication du rapport CML.
+  Aucun modèle sérialisé n'est exposé via une API (FastAPI/Flask), un
+  registre de production ou un service d'inférence en ligne.
+  \item \textbf{Absence de monitoring du \textit{drift}}~: la supervision
+  implémentée dans \code{monitoring.json} vérifie uniquement la
+  non-régression du F1 moyen de validation par rapport à la référence
+  fondée sur le genre. Aucun suivi continu de la dérive des données
+  (\textit{data drift}), des concepts (\textit{concept drift}) ou de la
+  performance réelle après mise en service n'est en place.
+  \item \textbf{Absence de mécanisme de \textit{rollback}}~: en l'absence
+  de déploiement continu et de registre de modèles versionné (type MLflow
+  avec statuts \textit{Staging}/\textit{Production}), aucun retour arrière
+  automatisé vers une version antérieure du modèle n'est opérationnel.
+  \item \textbf{Limites des données et du protocole ML}~: le catalogue
+  VGChartz fournit des ventes cumulées sans horodatage d'observation ni
+  horizon fixe de suivi~; les jeux récents avant 2014 disposent donc
+  d'un historique potentiellement plus court. Les variables de sortie
+  (\code{Platform}, \code{Genre}, \code{Publisher}, \code{Year}) omettent
+  des déterminants majeurs (budget marketing, licence, critiques presse).
+  Enfin, le seuil de classification fixe à 0,5 réduit le rappel par
+  rapport à la référence, ce qui peut pénaliser la détection de succès.
+  \item \textbf{Dépendance aux services externes}~: la restauration DVC
+  via Google Drive exige des identifiants OAuth locaux propres à chaque
+  collaborateur, et la CI dépend de la disponibilité du miroir public
+  épinglé dans \code{data/dataset.json}.
+\end{itemize}
+
+\section{Perspectives d'amélioration}
+À partir de ces constats, plusieurs évolutions concrètes permettraient de
+faire évoluer le prototype vers une architecture MLOps complète~:
+\begin{itemize}
+  \item \textbf{Livraison continue et API d'inférence}~: sérialiser le
+  pipeline retenu, publier un conteneur d'inférence (ex. FastAPI) avec
+  tests de fumée et déployer automatiquement la version validée sur un
+  environnement de pré-production.
+  \item \textbf{Registre de modèles et \textit{rollback}}~: intégrer
+  MLflow ou un registre équivalent pour associer chaque modèle à son
+  empreinte de données, son commit Git et ses métriques, puis automatiser
+  la promotion et le retour arrière en cas d'anomalie.
+  \item \textbf{Monitoring de dérive et réentraînement}~: ajouter un
+  contrôle statistique du \textit{drift} (tests KS/PSI ou Evidently) sur
+  les distributions de plateformes, genres et éditeurs, couplé à un
+  déclenchement automatique du réentraînement lorsque la dérive dépasse
+  un seuil défini.
+  \item \textbf{Amélioration du modèle et du protocole}~: optimiser le
+  seuil de décision sur les fenêtres de validation afin de mieux
+  contrôler le compromis précision/rappel, calibrer les probabilités
+  prédites, enrichir les données (notes critiques, fenêtres de vente à
+  horizon fixe) et tester des modèles de \textit{gradient boosting}.
+  \item \textbf{Sécurité et gouvernance CI/CD}~: intégrer un scan de
+  vulnérabilités de l'image Docker (ex. Trivy), vérifier les règles de
+  protection de la branche \code{main} (revue obligatoire et CI verte)
+  et étudier un accès sécurisé en lecture seule au stockage DVC en CI.
+\end{itemize}
+
+\section{Conclusion}
+Les preuves recueillies établissent la réussite des douze tests
+automatisés, la cohérence numérique des métriques et la publication
+automatique des rapports CML dans les PR. La distinction explicite entre
+les révisions montre que la PR n°~2 (\code{min\_frequency=5}) retient
+\code{lr-c05} (F1 test de 0,468), tandis que \code{main}
+(\code{4e195d8}, \code{min\_frequency=6}) et la relance externe
+(\code{9874081}) retiennent \code{rf-d12} (F1 test de 0,455). La PR n°~5
+documente enfin une revue humaine formelle avec approbation et fusion
+dans \code{main}.

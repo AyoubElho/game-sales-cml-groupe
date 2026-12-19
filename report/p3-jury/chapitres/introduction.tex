@@ -1,0 +1,46 @@
+\entree{Introduction générale}
+\begingroup
+\setlength{\parskip}{6pt}
+Une expérience de Machine Learning associe une version des données, un
+ensemble de paramètres, un protocole d'évaluation et un environnement de
+calcul. Si l'un de ces éléments change sans être consigné, un écart de score
+devient difficile à expliquer. Cette difficulté se présente dès qu'un projet
+compare plusieurs configurations ou que plusieurs personnes interviennent
+sur le même dépôt.
+
+Le DevOps apporte au projet le versionnement, l'isolation de l'environnement
+et l'intégration continue. Le MLOps applique ces pratiques aux données, aux
+entraînements et aux métriques. Dans le sujet P3, leur intérêt est de
+rattacher chaque résultat à une révision et de fournir un compte rendu
+consultable au moment d'examiner une modification.
+
+\section*{Problématique et objectifs}
+Le cas d'étude consiste à prédire si la sortie d'un jeu sur une plateforme
+atteindra un million de ventes mondiales recensées. La question du projet
+est la suivante~: \emph{comment vérifier automatiquement l'effet d'une
+modification du code ou des paramètres sur cette prédiction, avec une
+comparaison traçable et reproductible~?}
+
+Nous avons retenu une classification binaire à partir de quatre variables
+disponibles au moment de la sortie. L'objectif est de préparer des données
+identifiables, d'évaluer des configurations sur des périodes historiques
+comparables, puis de rendre les résultats visibles dans GitHub. La pull
+request n°~2 constitue le cas de démonstration. Elle relie l'ajout d'une
+configuration aux tests, aux mesures produites et au commentaire CML.
+
+Ce document explique le projet et examine ses limites. Le compte rendu CML
+sert à examiner une exécution précise. La livraison continue mise en œuvre
+porte sur les résultats des expériences. Elle ne comprend pas de service de
+prédiction déployé.
+
+\section*{Organisation du rapport}
+Le chapitre~\ref{ch:contexte} précise les besoins et le périmètre.
+Le chapitre~\ref{ch:architecture} présente l'architecture et les choix
+techniques. Le chapitre~\ref{ch:experimentation} expose le traitement des
+données et le protocole de sélection. Le chapitre~\ref{ch:pipeline} suit le
+parcours d'une modification jusqu'à la publication CML.
+Le chapitre~\ref{ch:validation} examine les tests, les résultats, les
+preuves disponibles et les limites. Les annexes donnent les commandes
+de relance, des extraits de configuration et la fiche de vérification sur une autre machine.
+
+\endgroup

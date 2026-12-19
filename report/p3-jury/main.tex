@@ -1,0 +1,137 @@
+% Projet Overleaf : sélectionner main.tex et le compilateur pdfLaTeX.
+\documentclass[11pt,a4paper,oneside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{french.ldf}{\usepackage[english,french]{babel}}{%
+  \usepackage[provide=*,english,french]{babel}}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=25mm,headheight=15pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{listings,caption,fancyhdr,titlesec,tocloft}
+\usepackage{xurl}
+\usepackage{hyperref}
+
+% Champs de la page de garde. Les deux valeurs renseignées viennent des directives.
+\newcommand{\todo}{\textit{[À compléter]}}
+\newcommand{\etablissement}{ENSET}
+\newcommand{\formation}{SDIA}
+\newcommand{\etudiantA}{Ayoub El Houani}
+\newcommand{\etudiantB}{Oussama Felouach}
+\newcommand{\encadrant}{Pr. Soufiane Hamida}
+\newcommand{\anneeuniversitaire}{2026--2027}
+
+\definecolor{marine}{HTML}{162C45}
+\definecolor{gris}{HTML}{485567}
+\definecolor{pale}{HTML}{EEF2F6}
+\definecolor{trait}{HTML}{CBD4DF}
+\definecolor{syntaxe}{HTML}{346083}
+\hypersetup{colorlinks=true,allcolors=marine,bookmarksnumbered=true,bookmarksdepth=1,
+  pdftitle={CI/CD pour les expériences de Machine Learning avec CML},
+  pdfauthor={Ayoub El Houani, Oussama Felouach},
+  pdfsubject={Rapport de fin de module DevOps et MLOps, P3}}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}DevOps et MLOps}
+\fancyhead[R]{\small\color{gris}P3 \enspace|\enspace Expériences avec CML}
+\fancyfoot[C]{\small\thepage}
+\fancypagestyle{plain}{%
+  \fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{marine}}
+  {\large\chaptertitlename\ \thechapter}{4pt}{\LARGE}
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\LARGE\bfseries\color{marine}}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{15pt}
+\titleformat{\section}{\normalfont\large\bfseries\color{marine}}{\thesection}{0.65em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\color{marine}}{\thesubsection}{0.65em}{}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 2pt}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\cftbeforechapskip}{6pt}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforefigskip}{2pt}
+\setlength{\cftbeforetabskip}{2pt}
+\setcounter{tocdepth}{1}
+\newcommand{\titresAnnexes}{\value{tocdepth}=0\relax}
+\renewcommand{\arraystretch}{1.18}
+\raggedbottom
+
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\captionsetup{font=small,labelfont={bf,color=marine},labelsep=endash,skip=5pt}
+\captionsetup[table]{position=top}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\depot}{https://github.com/AyoubElho/game-sales-cml-groupe}
+\newcommand{\prlien}{\depot/pull/2}
+\newcommand{\runlien}{\depot/actions/runs/49659665173}
+\newcommand{\cmllien}{\prlien\#issuecomment-7751493840}
+\newcommand{\entree}[1]{\chapter*{#1}\phantomsection\addcontentsline{toc}{chapter}{#1}}
+\newcommand{\presection}[1]{\phantomsection\section*{#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\boitetable}[2]{%
+  \par\noindent\begin{minipage}{\linewidth}\centering
+    \captionsetup{type=table}\caption{#1}\label{#2}}
+\newcommand{\fintable}{\end{minipage}\par\smallskip}
+% Arguments : hauteur maximale, fichier, rognage (gauche bas droite haut),
+% légende, marque. Le rognage de présentation ne modifie pas les images sources.
+\newcommand{\capture}[5][0.24\textheight]{%
+  \par\noindent\begin{minipage}{\linewidth}\centering
+    \captionsetup{type=figure}%
+    \includegraphics[width=\linewidth,height=#1,keepaspectratio,trim=#3,clip]{figures/#2}%
+    \caption{#4}\label{#5}%
+  \end{minipage}\par\smallskip}
+\newcommand{\diagramme}[3]{%
+  \par\noindent\begin{minipage}{\linewidth}\centering
+    \captionsetup{type=figure}#1\par
+    \caption{#2}\label{#3}%
+  \end{minipage}\par\smallskip}
+\newcommand{\duo}[2]{%
+  \par\noindent#1\par\medskip\noindent#2\par}
+\tikzset{
+  bloc/.style={draw=trait,fill=pale,rounded corners=2pt,align=center,
+    text width=32mm,minimum height=12mm,inner sep=3pt,font=\small},
+  flux/.style={-{Stealth[length=2.2mm]},draw=marine,semithick}
+}
+\lstdefinelanguage{yaml}{
+  morecomment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]',
+  morekeywords={name,on,push,pull_request,types,paths,workflow_dispatch,
+    workflow_run,workflows,permissions,contents,actions,pull-requests,
+    jobs,publish,if,runs-on,steps,uses,run}}
+\lstdefinestyle{tech}{
+  basicstyle=\small\ttfamily,keywordstyle=\bfseries\color{syntaxe},
+  stringstyle=\color{marine},commentstyle=\itshape\color{gris},
+  columns=fullflexible,breaklines=true,keepspaces=true,showstringspaces=false,
+  frame=single,framerule=0.4pt,rulecolor=\color{trait},
+  backgroundcolor=\color{pale},framesep=6pt,xleftmargin=5pt,xrightmargin=5pt,
+  aboveskip=7pt,belowskip=8pt}
+\lstset{style=tech}
+\makeatletter
+\newcommand{\listefigurescorps}{\@starttoc{lof}}
+\newcommand{\listetableauxcorps}{\@starttoc{lot}}
+\makeatother
+
+\begin{document}
+\input{chapitres/preliminaires}
+\mainmatter
+\input{chapitres/introduction}
+\input{chapitres/contexte}
+\input{chapitres/architecture}
+\input{chapitres/experimentation}
+\input{chapitres/pipeline}
+\input{chapitres/validation}
+\input{chapitres/conclusion-sources}
+\addtocontents{toc}{\protect\titresAnnexes}
+\appendix
+\input{chapitres/annexes}
+\end{document}

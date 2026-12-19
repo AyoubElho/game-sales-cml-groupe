@@ -1,0 +1,50 @@
+\chapter{Contexte général et présentation du projet}\label{ch:contexte}
+\section{Introduction}
+Ce chapitre définit le problème traité, les exigences du sujet P3 et les
+critères qui permettent d'examiner la solution.
+
+\section{Présentation du projet}
+Le projet étudie les ventes recensées dans le catalogue \textit{Video Games Sales}.
+La sortie d'un jeu sur une plateforme est classée selon qu'elle atteint
+ou non le seuil d'un million d'unités. Ce cas permet d'entraîner sur CPU
+plusieurs modèles légers et d'examiner le coût des erreurs.
+
+\section{Contexte et problématique}
+Les versions des données et de l'environnement doivent être maîtrisées
+pour comparer deux résultats. Le découpage doit en outre tenir compte
+de l'année de sortie, afin d'évaluer sur des cohortes plus tardives
+que celles utilisées à l'entraînement.
+
+\section{Objectifs et analyse des besoins}
+La réussite du projet combine des exigences liées au modèle et à sa mise
+en œuvre. Le tableau~\ref{tab:besoins} reprend les besoins pertinents des
+directives et la manière de les examiner.
+
+\boitetable{Besoins du projet et critères de vérification}{tab:besoins}
+\begin{tabularx}{\linewidth}{@{}L{0.27\linewidth}Y@{}}
+\toprule
+Besoin & Critère de vérification \\
+\midrule
+Comparer les configurations & Fenêtres et métriques communes, référence
+recalculée et test final séparé. \\
+Tracer une expérience & Paramètres, version des données, métriques et
+graphiques reliés à l'exécution. \\
+Contrôler une modification & Tests avant entraînement, puis résultats
+accessibles dans la PR. \\
+Rejouer le calcul & Build Docker documenté à partir d'un clone et preuve de
+la relance sur une autre machine. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+\section{Solution proposée et périmètre}
+Le code, les tests, les paramètres et le manifeste des données sont
+versionnés dans Git. La CI construit l'image et lance les expériences. Un
+second workflow publie le compte rendu des expériences admissibles dans
+la PR. La supervision compare les scores de validation à une référence.
+L'étude s'arrête à l'évaluation hors ligne et à la publication des
+résultats. Un déploiement de modèle en production est hors périmètre.
+
+\section{Conclusion}
+Ces besoins conduisent à séparer la préparation des entrées, le calcul et la
+publication. Le chapitre suivant précise le rôle technique de chaque composant.

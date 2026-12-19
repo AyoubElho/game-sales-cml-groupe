@@ -1,0 +1,214 @@
+\chapter{Relance et extraits techniques}\label{app:docker}
+\lstset{basicstyle=\footnotesize\ttfamily,aboveskip=5pt,belowskip=6pt,framesep=4pt}
+\section{Commandes Docker}
+Les commandes ci-dessous partent de la révision présentée dans la PR
+n°~2. Elles supposent un accès au dépôt, Git, Docker et une
+connexion réseau pendant la construction. Le premier conteneur
+exécute les tests. Le second conserve les résultats via le montage
+du dossier \code{reports/}. Le conteneur s'exécute sans réseau et
+\code{--rm} le retire à la fin.
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/AyoubElho/game-sales-cml-groupe.git
+cd game-sales-cml-groupe
+git checkout --detach 18482863a7af374d04b130fd31e1f29cba29ae1a
+
+docker build -t game-sales-cml .
+docker run --rm --network none game-sales-cml \
+  python -m unittest discover -s tests -v
+
+mkdir -p reports
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -e GITHUB_SHA="$(git rev-parse HEAD)" \
+  -v "$PWD/reports:/app/reports" game-sales-cml
+\end{lstlisting}
+
+\section{Configuration de l'expérience et des données}
+La PR ajoute le candidat \code{lr-c3} avec \(C=3\). Sur main, le pointeur ci-dessous
+identifie le même CSV que le manifeste SHA-256. Pour sa restauration depuis le
+remote \code{drive}, installer \code{requirements-dvc.txt} dans un
+environnement dédié, configurer une autorisation Drive valide et exécuter \code{dvc pull data/vgsales.csv.dvc}.
+
+\begin{lstlisting}[language=yaml]
+outs:
+- md5: 67fa6f5efdc100db4586aa80556e8620
+  size: 1355781
+  hash: md5
+  path: vgsales.csv
+\end{lstlisting}
+
+\subsection{Configuration locale de DVC}
+Les commandes suivantes utilisent des valeurs fictives. L'option
+\code{--local} conserve les identifiants dans \code{.dvc/config.local},
+qui reste hors de Git. Chaque collaborateur doit disposer d'une
+autorisation Google Drive valide.
+\begin{lstlisting}[language=bash]
+git switch main
+git pull --ff-only
+make reproduce
+pip install -r requirements-dvc.txt
+dvc remote list
+dvc remote modify --local drive gdrive_client_id "CLIENT_ID"
+dvc remote modify --local drive gdrive_client_secret "CLIENT_SECRET"
+dvc pull -r drive
+\end{lstlisting}
+\par\noindent\begin{minipage}{\linewidth}
+La vérification isolée a utilisé un dépôt Git initialisé dans un
+répertoire temporaire, les fichiers de configuration DVC et le pointeur
+du CSV. Le téléchargement a renvoyé un code de sortie nul et indiqué
+un fichier récupéré et ajouté. Le CSV restauré possède le SHA-256
+
+\par\noindent\mbox{\footnotesize\ttfamily e2076095ffcae2a92dbc6de6ecbd54455ee034bb38da550b2dc385e9265d4ebe}\par
+\end{minipage}\par
+
+\section{Extraits des workflows GitHub Actions}
+Les extraits sont partiels. Les fichiers complets du dépôt précisent
+notamment les filtres de chemins, les permissions et les références
+des actions utilisées.
+\begin{lstlisting}[language=yaml]
+# .github/workflows/ml-ci.yml : controle avant entrainement
+- name: Validate and test
+  run: |
+    docker run --rm game-sales-cml python -m compileall -q src tests
+    docker run --rm game-sales-cml python -m unittest discover -s tests -v
+\end{lstlisting}
+\begin{lstlisting}[language=yaml]
+# .github/workflows/cml.yml : declenchement du workflow distinct
+on:
+  workflow_run:
+    workflows: ['ML experiments']
+    types: [completed]
+\end{lstlisting}
+
+\section{Relance avec Make}
+Depuis \code{main} à la révision \code{4e195d8}, le \code{Makefile}
+automatise la construction, les tests hors réseau et l'expérimentation.
+Le journal complet de la relance locale est conservé dans
+\code{reports/reproduce.log} et copié dans \code{docs/evidence/make-reproduce.log}.
+Les douze tests ont réussi et le modèle retenu est \code{rf-d12} avec un
+F1 final de 0,4553.
+
+\begin{lstlisting}[language=bash]
+# Chaine complete (build + tests + experiences + journal)
+make reproduce
+
+# Executions unitaires hors reseau (une fois l'image construite)
+make test
+make experiment
+\end{lstlisting}
+
+\chapter{Preuves et vérifications avant la remise}\label{app:repro}
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.10}
+\section{Index des preuves disponibles}
+Les captures sont placées dans les chapitres qu'elles documentent.
+Les références ci-dessous permettent d'ouvrir les éléments originaux
+avec les droits d'accès au dépôt.
+
+\boitetable{Éléments de preuve et accès}{tab:preuves}
+\begin{tabularx}{\linewidth}{@{}L{0.29\linewidth}Y@{}}
+\toprule
+Preuve & Emplacement \\
+\midrule
+Exécution de la CI & \href{\runlien}{Exécution n°~49659665173} et
+figures~\ref{fig:actions} et~\ref{fig:steps}. \\
+Douze tests réussis & Journal du job \code{experiment}, figure~\ref{fig:tests}. \\
+PR n°~5 & Figures~\ref{fig:pr5-branche}, \ref{fig:pr5-ouverture} et \ref{fig:pr5-diff} et \ref{fig:pr5-fusion} et \ref{fig:pr5-commentaire} et \ref{fig:pr5-approbation}, proposition, fusion et revue. \\
+Artefact et commentaire & Artefact \code{experiment-report}
+(figure~\ref{fig:artefact}) et \href{\cmllien}{commentaire CML}
+(figure~\ref{fig:cml}). \\
+Relance locale & Trace de la révision \code{18482863} et sortie
+\code{Selected lr-c05; holdout F1 0.4682} mentionnées dans le bilan. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+\section{Fiche de reproductibilité}
+Une relance depuis un clone neuf est documentée sur une machine externe
+Ubuntu 24.04.5 LTS, x86\_64, avec 4 CPU et 7,81 Gio de mémoire.
+La révision testée est \code{9874081}. La construction Docker a échoué
+sur une restriction de montage. La construction avec Buildah en mode
+chroot a ensuite réussi en 142 secondes. La commande consignée est
+\code{buildah build --isolation chroot --network host -t game-sales-cml .}.
+Les commandes Docker de l’annexe A décrivent la relance locale. La figure~\ref{fig:repro-terminal} illustre la relance et ne prouve pas la réussite du build Docker externe. Les 12 tests ont réussi et
+l'exécution a sélectionné \code{rf-d12}, avec un F1 final de 0,4553.
+
+\capture[0.38\textheight]{repro-01-terminal-reproductibilite.png}{0bp 0bp 0bp 0bp}
+  {Illustration du terminal de relance. Les commandes Docker affichées ne constituent pas une preuve de construction réussie sur la machine externe.}{fig:repro-terminal}
+
+Le tableau fourni récapitule les mesures de cette relance du 17 décembre 2026.
+\capture[0.55\textheight]{repro-02-tableau-B2-reproductibilite.png}{0bp 0bp 0bp 0bp}
+  {Fiche B.2 de reproductibilité sur la machine externe.}{fig:repro-fiche}
+
+\section{Synthèse des vérifications finales}
+\boitetable{Synthèse des vérifications avant la remise}{tab:acompleter}
+\begin{tabularx}{\linewidth}{@{}L{0.34\linewidth}Y@{}}
+\toprule
+Point & Résultat \\
+\midrule
+Relance sur une autre machine & Relance documentée sur une machine externe, avec construction réussie par Buildah. \\
+Revue entre les membres & La
+\href{https://github.com/AyoubElho/game-sales-cml-groupe/pull/4}{PR n°~4}
+documente la proposition et la fusion. Pour la PR n°~5, voir les figures~\ref{fig:pr5-commentaire}, \ref{fig:pr5-fusion} et \ref{fig:pr5-approbation}. \\
+Remote DVC Google Drive & Téléchargement manuel et empreinte vérifiés.
+Récupération directe réussie avec OAuth dans un répertoire neuf. DVC intégré dans \code{main} à la révision \code{4e195d8}. \\
+Accès de l’enseignant au dépôt & Dépôt GitHub public, accessible en consultation sans authentification. \\
+\bottomrule
+\end{tabularx}
+\fintable
+
+Fichier de remise~: \nolinkurl{DEVOPS2026_P3_ElHouani-Felouach_rapport.pdf}.
+\endgroup
+
+\chapter{Captures techniques complémentaires}
+\capture[0.21\textheight]{05-depot-github.jpg}{0bp 130bp 420bp 178bp}
+  {Sources, tests et configuration sur la branche principale.}{fig:depot}
+
+Les captures suivantes complètent les preuves techniques et de collaboration du chapitre 4.
+
+\capture[0.173\textheight]{07-version-donnees.jpg}{324bp 286bp 28bp 234bp}
+  {Manifeste de provenance et SHA-256.}{fig:manifeste}
+
+\capture[0.225\textheight]{06-dockerfile.jpg}{328bp 229bp 25bp 226bp}
+  {Base Python fixée, dépendances et commande d'expérimentation.}{fig:dockerfile}
+
+\capture[0.240\textheight]{actions.jpg}{25bp 375bp 28bp 119bp}
+  {Workflow d'expérimentation réussi.}{fig:actions}
+
+\capture[0.240\textheight]{09-etapes-pipeline.jpg}{347bp 134bp 25bp 189bp}
+  {Étapes du job d'expérimentation.}{fig:steps}
+
+\capture[0.210\textheight]{10-artefact-experience.jpg}{345bp 66bp 27bp 424bp}
+  {Archive produite par la CI.}{fig:artefact}
+
+\capture[0.180\textheight]{11-pull-request.jpg}{20bp 270bp 365bp 111bp}
+  {PR n°~2 et état de fusion.}{fig:pr}
+
+\capture[0.150\textheight]{12-pr4-ouverte.png}{24bp 502bp 344bp 4bp}
+  {Ouverture de la PR n°~4.}{fig:pr4-ouverte}
+
+\capture[0.165\textheight]{13-pr4-cml.png}{28bp 535bp 344bp 0bp}
+  {Compte rendu CML de la PR n°~4.}{fig:pr4-cml}
+
+\capture[0.240\textheight]{14-pr4-revue.png}{34bp 195bp 405bp 311bp}
+  {Vérifications réussies avant la fusion.}{fig:pr4-revue}
+
+\capture[0.240\textheight]{15-pr4-merge.png}{24bp 285bp 385bp 35bp}
+  {Fusion de la PR n°~4 dans \code{main}.}{fig:pr4-merge}
+
+\capture[0.20\textheight]{17-pr5-branche.png}{0bp 0bp 0bp 0bp}
+ {Branche publiée et commit associé au compte auteur.}{fig:pr5-branche}
+
+\capture[0.28\textheight]{19-pr5-ouverture.png}{0bp 0bp 0bp 0bp}
+ {PR n°~5 ouverte avec un fichier modifié.}{fig:pr5-ouverture}
+
+\capture[0.30\textheight]{20-pr5-modification.png}{0bp 0bp 0bp 0bp}
+ {Différence du README consultable dans Files changed.}{fig:pr5-diff}
+
+\capture[0.27\textheight]{22-pr5-commentaire.png}{0bp 0bp 0bp 0bp}
+ {Commentaire de revue humaine publié par AyoubElho.}{fig:pr5-commentaire}
+
+\capture[0.30\textheight]{21-pr5-fusion.png}{0bp 0bp 0bp 0bp}
+ {PR n°~5 fusionnée par AyoubElho.}{fig:pr5-fusion}
+
